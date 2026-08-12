@@ -63,3 +63,9 @@ SHORTLINKS_DEFAULT_API_KEY=tu-clave-local
 - El estado local de herramientas y runtime no se versiona (`.cursor`, `data/*.db*`, etc.).
 - El repo usa `pnpm` como gestor unico.
 - CI valida `typecheck` y `build` en cada push/PR a `main`.
+
+## Flujo recomendado de PR
+
+1. Crea una rama feature desde `main`.
+2. Ejecuta `corepack pnpm typecheck` y `corepack pnpm build` antes de subir.
+3. Abre un Pull Request hacia `main` y espera checks en verde.
