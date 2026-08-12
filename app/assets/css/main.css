@@ -1,0 +1,24 @@
+@import "tailwindcss";
+@import "@nuxt/ui";
+
+:root {
+	color-scheme: light;
+}
+
+html,
+body,
+#__nuxt {
+	min-height: 100%;
+}
+
+body {
+	@apply bg-default text-default antialiased;
+	background:
+		radial-gradient(circle at top left, color-mix(in srgb, var(--ui-color-primary-200) 26%, transparent), transparent 34%),
+		radial-gradient(circle at top right, color-mix(in srgb, var(--ui-color-secondary-200) 20%, transparent), transparent 28%),
+		linear-gradient(180deg, color-mix(in srgb, var(--ui-bg) 94%, white), var(--ui-bg));
+}
+
+a {
+	@apply transition-colors;
+}

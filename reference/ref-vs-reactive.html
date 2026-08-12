@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Cheat sheet: ref() vs reactive()</title>
+<link rel="stylesheet" href="../assets/style.css" />
+<style>
+  table { width: 100%; border-collapse: collapse; margin: 1.5rem 0; font-size: 0.95rem; }
+  th, td { text-align: left; padding: 0.6rem 0.75rem; border-bottom: 1px solid var(--rule); vertical-align: top; }
+  th { font-family: var(--mono); font-size: 0.78rem; text-transform: uppercase; letter-spacing: 0.05em; color: var(--muted); }
+  td code { white-space: nowrap; }
+</style>
+</head>
+<body>
+  <header class="lesson-header">
+    <div class="eyebrow">Vue 3 Fundamentals — Referencia</div>
+    <h1>ref() vs reactive()</h1>
+  </header>
+
+  <table>
+    <tr><th></th><th><code>ref()</code></th><th><code>reactive()</code></th></tr>
+    <tr>
+      <td>Qué guarda</td>
+      <td>Cualquier tipo: primitivos, objetos, arrays</td>
+      <td>Solo objetos, arrays, Maps, Sets</td>
+    </tr>
+    <tr>
+      <td>Acceso en <code>&lt;script&gt;</code></td>
+      <td>Con <code>.value</code></td>
+      <td>Directo (sin <code>.value</code>)</td>
+    </tr>
+    <tr>
+      <td>Acceso en <code>&lt;template&gt;</code></td>
+      <td>Directo (Vue desenvuelve el <code>.value</code>)</td>
+      <td>Directo</td>
+    </tr>
+    <tr>
+      <td>Reasignación</td>
+      <td><code>miRef.value = nuevo</code> — funciona</td>
+      <td><code>miReactive = nuevo</code> — rompe la reactividad</td>
+    </tr>
+    <tr>
+      <td>Desestructuración</td>
+      <td>Cada ref se puede pasar suelto, sigue siendo reactivo</td>
+      <td>Pierde la reactividad si desestructurás propiedades sueltas</td>
+    </tr>
+    <tr>
+      <td>Recomendación oficial</td>
+      <td colspan="2">Usar <code>ref()</code> como default para todo. Ver <a href="https://vuejs.org/guide/essentials/reactivity-fundamentals.html">Vue.js — Reactivity Fundamentals</a>.</td>
+    </tr>
+  </table>
+
+  <h2>Snippets</h2>
+
+  <pre><code>// ref: primitivos y objetos, con .value en script
+import { ref } from 'vue'
+const count = ref(0)
+count.value++          // en &lt;script&gt;
+// &lt;p&gt;{{ count }}&lt;/p&gt;   -- en &lt;template&gt;, sin .value</code></pre>
+
+  <pre><code>// reactive: solo objetos, sin .value, pero cuidado al reasignar/desestructurar
+import { reactive } from 'vue'
+const state = reactive({ count: 0 })
+state.count++           // funciona
+
+const { count } = state // 👎 count ya NO es reactivo, quedó "congelado"</code></pre>
+
+  <pre><code>// toRefs() rescata la reactividad al desestructurar un reactive()
+import { reactive, toRefs } from 'vue'
+const state = reactive({ count: 0 })
+const { count } = toRefs(state) // 👍 count.value sigue siendo reactivo</code></pre>
+
+  <div class="callout">
+    <strong>Regla práctica:</strong> si dudás, usá <code>ref()</code>. Es la recomendación oficial y evita la trampa de desestructurar un <code>reactive()</code> por accidente.
+  </div>
+
+  <p class="sources">
+    Fuente primaria: <a href="https://vuejs.org/guide/essentials/reactivity-fundamentals.html">vuejs.org — Reactivity Fundamentals</a>
+  </p>
+
+  <p><a href="../lessons/0001-ref-vs-reactive.html">← Volver a la lección</a></p>
+</body>
+</html>
