@@ -1,0 +1,453 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Tu clave abre la puerta — enlaces cortos con dueño</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@700;800&family=Manrope:wght@400;500;600;700&family=Kode+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+<style>
+  :root{
+    --plum:#332B4A;
+    --plum-deep:#241d38;
+    --teal:#00A8A8;
+    --violet:#7B4BFF;
+    --foil:#C6CBD4;
+    --white:#FBFAF7;
+  }
+  *,*::before,*::after{ box-sizing:border-box; }
+  html{ color-scheme:dark; }
+  body{
+    margin:0;
+    background:var(--plum);
+    color:var(--white);
+    font-family:'Manrope', -apple-system, 'Segoe UI', Roboto, sans-serif;
+    line-height:1.6;
+    font-size:16px;
+  }
+  h1,h2{
+    font-family:'Syne','Arial Black',sans-serif;
+    font-weight:800;
+    line-height:1.08;
+    margin:0 0 .7rem;
+    letter-spacing:-.01em;
+  }
+  .eyebrow{
+    font-family:'Kode Mono','Courier New',monospace;
+    text-transform:uppercase;
+    letter-spacing:.14em;
+    font-size:.72rem;
+    color:var(--teal);
+    margin:0 0 .8rem;
+  }
+  .mono{ font-family:'Kode Mono','Courier New',monospace; }
+  a{ color:var(--teal); }
+  img,svg{ max-width:100%; }
+  button{ font-family:inherit; cursor:pointer; }
+  :focus-visible{ outline:3px solid var(--teal); outline-offset:3px; border-radius:2px; }
+
+  .layout{ display:flex; min-height:100vh; }
+
+  /* ---------- pinned card pane ---------- */
+  .card-pane{
+    position:fixed;
+    top:0; left:0;
+    width:42vw;
+    height:100vh;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    background:
+      radial-gradient(circle at 30% 20%, rgba(123,75,255,.25), transparent 55%),
+      radial-gradient(circle at 75% 80%, rgba(0,168,168,.2), transparent 55%),
+      var(--plum-deep);
+    padding:2rem;
+  }
+  .key-card{
+    --mx:50%; --my:50%;
+    position:relative;
+    width:min(340px, 80vw);
+    aspect-ratio:1.586/1;
+    border-radius:18px;
+    background:linear-gradient(150deg,#3d3457,#241d38 65%);
+    box-shadow:0 30px 60px -20px rgba(0,0,0,.6), 0 0 0 1px rgba(198,203,212,.18);
+    padding:1.3rem 1.4rem;
+    display:flex;
+    flex-direction:column;
+    justify-content:space-between;
+    transform:perspective(700px) rotateX(0deg) rotateY(0deg);
+    will-change:transform;
+  }
+  .key-card::before{
+    content:'';
+    position:absolute; inset:0;
+    border-radius:inherit;
+    background:linear-gradient(115deg,
+      transparent 30%,
+      rgba(198,203,212,.5) 46%,
+      rgba(123,75,255,.4) 50%,
+      rgba(0,168,168,.45) 54%,
+      transparent 72%);
+    background-size:220% 220%;
+    background-position:var(--mx) var(--my);
+    mix-blend-mode:screen;
+    pointer-events:none;
+    opacity:.85;
+  }
+  .card-top{ display:flex; align-items:flex-start; justify-content:space-between; position:relative; }
+  .chip{
+    width:2.6rem; height:1.9rem;
+    border-radius:5px;
+    background:linear-gradient(135deg, var(--teal), var(--violet));
+    box-shadow:inset 0 0 0 1px rgba(255,255,255,.3);
+  }
+  .status-dot{
+    width:.6rem; height:.6rem; border-radius:50%;
+    background:rgba(198,203,212,.4);
+    box-shadow:0 0 0 3px rgba(198,203,212,.08);
+    transition:background .2s ease, box-shadow .2s ease;
+  }
+  .status-dot.is-active{ background:var(--teal); box-shadow:0 0 0 3px rgba(0,168,168,.25); }
+  .card-fields{ display:flex; flex-direction:column; gap:.6rem; position:relative; }
+  .key-field-label{
+    font-family:'Kode Mono',monospace; font-size:.62rem;
+    letter-spacing:.14em; text-transform:uppercase;
+    color:rgba(251,250,247,.5); margin:0;
+  }
+  .key-field-value{
+    font-family:'Kode Mono',monospace; font-size:1.02rem;
+    letter-spacing:.09em; color:var(--foil); margin:.15rem 0 0;
+    text-shadow:0 1px 0 rgba(0,0,0,.65), 0 -1px 0 rgba(255,255,255,.12);
+  }
+  .card-bottom{ display:flex; justify-content:space-between; align-items:flex-end; position:relative; }
+  .card-bottom .key-field-value{ font-size:.85rem; }
+
+  /* ---------- scrolling content pane ---------- */
+  .content{
+    margin-left:42vw;
+    width:58vw;
+  }
+  .section{
+    padding:clamp(2.4rem,6vw,4.5rem) clamp(1.2rem,5vw,4rem);
+    border-bottom:1px solid rgba(198,203,212,.14);
+  }
+  .section:last-of-type{ border-bottom:none; }
+  .lede{ max-width:52ch; opacity:.92; margin:0 0 2rem; }
+
+  /* ---------- form ---------- */
+  .cut-form{ display:flex; flex-direction:column; gap:1rem; max-width:34rem; }
+  .field{ display:flex; flex-direction:column; gap:.4rem; }
+  .field label{ font-family:'Kode Mono',monospace; font-size:.68rem; letter-spacing:.1em; text-transform:uppercase; color:rgba(251,250,247,.65); }
+  input[type="url"], input[type="text"]{
+    padding:.75rem .9rem;
+    border-radius:.55rem;
+    border:1.5px solid rgba(198,203,212,.3);
+    background:rgba(251,250,247,.05);
+    color:var(--white);
+    font-family:'Kode Mono',monospace;
+    font-size:.92rem;
+  }
+  input::placeholder{ color:rgba(251,250,247,.35); }
+  input:focus-visible{ border-color:var(--teal); }
+  .error{ margin:0; min-height:1.2em; color:#FF8FA3; font-size:.82rem; font-family:'Manrope',sans-serif; }
+  .cut-btn{
+    align-self:flex-start;
+    background:linear-gradient(120deg, var(--violet), var(--teal));
+    color:var(--white);
+    border:none;
+    padding:.8rem 1.8rem;
+    border-radius:999px;
+    font-family:'Syne',sans-serif;
+    font-weight:700;
+    font-size:.95rem;
+    letter-spacing:.02em;
+  }
+  .cut-btn:hover{ filter:brightness(1.1); }
+  .cut-btn:disabled{ opacity:.6; cursor:progress; }
+  .result-row{ display:flex; flex-wrap:wrap; align-items:center; gap:.8rem; margin-top:.4rem; }
+  .result-plate{
+    background:rgba(251,250,247,.06);
+    border:1px solid rgba(198,203,212,.25);
+    border-radius:.55rem;
+    padding:.7rem .9rem;
+    font-family:'Kode Mono',monospace;
+    font-size:.9rem;
+    min-height:2.4rem;
+    display:flex; align-items:center;
+    word-break:break-all;
+    flex:1 1 240px;
+  }
+  .result-placeholder{ opacity:.5; }
+  .copy-btn{
+    background:transparent;
+    border:1.5px solid var(--teal);
+    color:var(--teal);
+    padding:.45rem .95rem;
+    border-radius:999px;
+    font-family:'Kode Mono',monospace;
+    font-size:.78rem;
+    letter-spacing:.05em;
+    text-transform:uppercase;
+  }
+  .copy-btn:hover{ background:var(--teal); color:var(--plum-deep); }
+  .copy-feedback{ margin:.5rem 0 0; min-height:1.1em; font-size:.8rem; color:var(--teal); }
+
+  /* ---------- lifecycle / mcp lists ---------- */
+  .fact-list{ list-style:none; margin:0; padding:0; display:flex; flex-direction:column; gap:1.1rem; max-width:52ch; }
+  .fact-list li{ padding-left:1.2rem; border-left:2px solid var(--violet); }
+  .fact-list h3{ margin:0 0 .25rem; font-family:'Syne',sans-serif; font-size:1.02rem; }
+  .fact-list p{ margin:0; opacity:.88; font-size:.94rem; }
+  .sample-note{ display:block; margin-top:.3rem; font-size:.78rem; opacity:.6; font-style:italic; }
+
+  .tool-grid{ display:flex; flex-wrap:wrap; gap:.6rem; margin:0 0 1.4rem; }
+  .tool-tag{
+    font-family:'Kode Mono',monospace;
+    font-size:.78rem;
+    padding:.4rem .8rem;
+    border-radius:999px;
+    border:1px solid rgba(0,168,168,.5);
+    color:var(--teal);
+  }
+
+  footer.section{ padding-bottom:3rem; opacity:.6; font-size:.82rem; }
+  footer.section p{ margin:.2rem 0; }
+
+  @media (max-width:820px){
+    .card-pane{ position:static; width:100%; height:auto; padding:3rem 1.2rem; }
+    .content{ margin-left:0; width:100%; }
+  }
+
+  @media (prefers-reduced-motion:reduce){
+    *{ animation-duration:.001ms !important; animation-iteration-count:1 !important; transition-duration:.001ms !important; scroll-behavior:auto !important; }
+    .key-card{ transform:none !important; }
+  }
+</style>
+</head>
+<body>
+<div class="layout">
+  <div class="card-pane">
+    <div class="key-card" id="key-card">
+      <div class="card-top">
+        <div class="chip" aria-hidden="true"></div>
+        <span class="status-dot" id="status-dot" aria-hidden="true"></span>
+      </div>
+      <div class="card-fields">
+        <div>
+          <p class="key-field-label">Cabecera</p>
+          <p class="key-field-value">x-api-key</p>
+        </div>
+        <div>
+          <p class="key-field-label">Clave</p>
+          <p class="key-field-value">•••• •••• •••• 92FA</p>
+        </div>
+      </div>
+      <div class="card-bottom">
+        <div>
+          <p class="key-field-label">Alcance</p>
+          <p class="key-field-value">crear · leer · editar · borrar</p>
+        </div>
+        <div>
+          <p class="key-field-label">También sirve</p>
+          <p class="key-field-value">Bearer</p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="content">
+    <section class="section" id="hero">
+      <p class="eyebrow">Acceso</p>
+      <h1>Tu clave abre la puerta. Nada se mueve sin ella.</h1>
+      <p class="lede">No hay modo anónimo. Cada enlace que armás, mirás, editás o borrás pasa por tu clave — cabecera <code class="mono">x-api-key</code> o <code class="mono">Authorization: Bearer</code>. Los enlaces le pertenecen a la clave que los creó.</p>
+
+      <form class="cut-form" id="cut-form" novalidate>
+        <div class="field">
+          <label for="url-input">URL a acortar</label>
+          <input id="url-input" type="url" required placeholder="https://tu-sitio.com/pagina-larga" autocomplete="off" />
+        </div>
+        <div class="field">
+          <label for="alias-input">Alias <span style="text-transform:none;letter-spacing:0;">(opcional)</span></label>
+          <input id="alias-input" type="text" placeholder="mi-alias" autocomplete="off" maxlength="32" />
+          <p class="error" id="alias-error" role="alert"></p>
+        </div>
+        <button type="submit" class="cut-btn" id="cut-btn">Cortar</button>
+
+        <div class="result-row">
+          <div class="result-plate mono" id="result-plate" aria-live="polite">
+            <span class="result-placeholder">— todavía nada —</span>
+          </div>
+          <button type="button" class="copy-btn" id="copy-btn" hidden>Copiar</button>
+        </div>
+        <p class="copy-feedback" id="copy-feedback" role="status"></p>
+      </form>
+    </section>
+
+    <section class="section" id="uso">
+      <p class="eyebrow">Uso</p>
+      <h2>/r/:código no es una fachada</h2>
+      <p class="lede">Cuando alguien toca tu enlace, pasan tres cosas del lado del servidor, siempre.</p>
+      <ul class="fact-list">
+        <li>
+          <h3>302 de verdad</h3>
+          <p>El servidor redirige al destino real. No hay pantalla intermedia disimulando nada.</p>
+        </li>
+        <li>
+          <h3>Contador de clics</h3>
+          <p>Cada redirección suma uno al contador.
+            <span class="sample-note">Ejemplo: 1 204 clics — dato de muestra, no en vivo.</span>
+          </p>
+        </li>
+        <li>
+          <h3>Último toque</h3>
+          <p>Guardamos fecha y hora del último uso, atadas a tu clave.
+            <span class="sample-note">Ejemplo: hace 3 días.</span>
+          </p>
+        </li>
+      </ul>
+    </section>
+
+    <section class="section" id="tuyos">
+      <p class="eyebrow">Tus enlaces</p>
+      <h2>Se archivan, no desaparecen</h2>
+      <p class="lede">Listá todo lo que creaste, mirá el detalle de cada uno, editá destino o alias, o dalo de baja. Borrar es un archivo suave: queda marcado, no se destruye.</p>
+    </section>
+
+    <section class="section" id="agentes">
+      <p class="eyebrow">Agentes</p>
+      <h2>Tu clave también le abre la puerta a los agentes</h2>
+      <p class="lede">Hay un servidor MCP con cinco herramientas. Claude, Cursor o cualquier cliente compatible pueden usarlas sin que vos toques el teclado — siempre con tu misma clave.</p>
+      <div class="tool-grid">
+        <span class="tool-tag">crear</span>
+        <span class="tool-tag">obtener</span>
+        <span class="tool-tag">listar</span>
+        <span class="tool-tag">actualizar</span>
+        <span class="tool-tag">eliminar</span>
+      </div>
+    </section>
+
+    <footer class="section">
+      <p>Enlaces cortos con dueño. Sin clave, sin acceso.</p>
+      <p>Solo registramos el clic y la hora, nada más.</p>
+    </footer>
+  </div>
+</div>
+
+<script>
+(function(){
+  'use strict';
+
+  var reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  var ALPHABET = 'abcdefghijkmnpqrstuvwxyz23456789';
+  var HOST = 'llave.link';
+
+  function generateCode(len){
+    len = len || 7;
+    var code = '';
+    for (var i = 0; i < len; i++){
+      code += ALPHABET[Math.floor(Math.random() * ALPHABET.length)];
+    }
+    return code;
+  }
+
+  function validAlias(v){
+    return /^[a-z0-9-]{3,32}$/.test(v);
+  }
+
+  var form = document.getElementById('cut-form');
+  var aliasInput = document.getElementById('alias-input');
+  var aliasError = document.getElementById('alias-error');
+  var cutBtn = document.getElementById('cut-btn');
+  var resultPlate = document.getElementById('result-plate');
+  var copyBtn = document.getElementById('copy-btn');
+  var copyFeedback = document.getElementById('copy-feedback');
+  var statusDot = document.getElementById('status-dot');
+
+  var lastUrl = '';
+  var copyTimer = null;
+
+  form.addEventListener('submit', function(evt){
+    evt.preventDefault();
+    aliasError.textContent = '';
+
+    var alias = aliasInput.value.trim().toLowerCase();
+    if (alias && !validAlias(alias)){
+      aliasError.textContent = 'Ese alias no entra en la tarjeta. Usá entre 3 y 32 caracteres: minúsculas, números y guiones.';
+      return;
+    }
+
+    cutBtn.disabled = true;
+    resultPlate.innerHTML = '<span class="result-placeholder">…leyendo la tarjeta</span>';
+
+    var delay = reduceMotion ? Math.floor(Math.random() * 60) + 20 : Math.floor(Math.random() * 500) + 400;
+
+    window.setTimeout(function(){
+      var code = alias || generateCode(7);
+      lastUrl = HOST + '/r/' + code;
+      resultPlate.textContent = lastUrl;
+      copyBtn.hidden = false;
+      cutBtn.disabled = false;
+      statusDot.classList.add('is-active');
+    }, delay);
+  });
+
+  copyBtn.addEventListener('click', function(){
+    if (!lastUrl) return;
+
+    function showFeedback(msg){
+      copyFeedback.textContent = msg;
+      if (copyTimer) window.clearTimeout(copyTimer);
+      copyTimer = window.setTimeout(function(){ copyFeedback.textContent = ''; }, reduceMotion ? 400 : 2200);
+    }
+
+    var full = 'https://' + lastUrl;
+
+    if (navigator.clipboard && navigator.clipboard.writeText){
+      navigator.clipboard.writeText(full).then(function(){
+        showFeedback('Copiado.');
+      }).catch(function(){
+        fallbackCopy(full, showFeedback);
+      });
+    } else {
+      fallbackCopy(full, showFeedback);
+    }
+  });
+
+  function fallbackCopy(text, cb){
+    try {
+      var ta = document.createElement('textarea');
+      ta.value = text;
+      ta.setAttribute('readonly', '');
+      ta.style.position = 'fixed';
+      ta.style.left = '-9999px';
+      document.body.appendChild(ta);
+      ta.select();
+      var ok = document.execCommand('copy');
+      document.body.removeChild(ta);
+      cb(ok ? 'Copiado.' : 'No se pudo copiar. Copialo a mano.');
+    } catch (e) {
+      cb('No se pudo copiar. Copialo a mano.');
+    }
+  }
+
+  if (!reduceMotion){
+    var card = document.getElementById('key-card');
+    card.addEventListener('mousemove', function(evt){
+      var rect = card.getBoundingClientRect();
+      var px = (evt.clientX - rect.left) / rect.width;
+      var py = (evt.clientY - rect.top) / rect.height;
+      var rotateY = (px - 0.5) * 16;
+      var rotateX = (0.5 - py) * 14;
+      card.style.transform = 'perspective(700px) rotateX(' + rotateX.toFixed(2) + 'deg) rotateY(' + rotateY.toFixed(2) + 'deg)';
+      card.style.setProperty('--mx', (px * 100).toFixed(1) + '%');
+      card.style.setProperty('--my', (py * 100).toFixed(1) + '%');
+    });
+    card.addEventListener('mouseleave', function(){
+      card.style.transform = 'perspective(700px) rotateX(0deg) rotateY(0deg)';
+      card.style.setProperty('--mx', '50%');
+      card.style.setProperty('--my', '50%');
+    });
+  }
+})();
+</script>
+</body>
+</html>
