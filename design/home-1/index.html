@@ -1,0 +1,522 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Tablero — enlaces cortos con clavija de verdad</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link href="https://fonts.googleapis.com/css2?family=Archivo+Narrow:wght@500;600;700&family=Public+Sans:wght@400;500;600&family=Cutive+Mono&display=swap" rel="stylesheet" />
+<style>
+  :root{
+    --ink:#2E3A34;
+    --panel:#4C5D52;
+    --brass:#C9A227;
+    --ivory:#E8E2D0;
+    --red:#D24A2A;
+    --brass-dim: rgba(201,162,39,.35);
+  }
+  *,*::before,*::after{ box-sizing:border-box; }
+  html{ color-scheme:dark; }
+  body{
+    margin:0;
+    background:var(--ink);
+    color:var(--ivory);
+    font-family:'Public Sans', -apple-system, 'Segoe UI', Roboto, sans-serif;
+    line-height:1.55;
+    font-size:16px;
+  }
+  h1,h2,h3,.label{
+    font-family:'Archivo Narrow', 'Arial Narrow', sans-serif;
+    font-weight:700;
+    text-transform:uppercase;
+    letter-spacing:.04em;
+    color:var(--brass);
+  }
+  .mono{ font-family:'Cutive Mono','Courier New',monospace; }
+  a{ color:var(--brass); }
+  img,svg{ max-width:100%; }
+  button{ font-family:inherit; cursor:pointer; }
+  :focus-visible{ outline:3px solid var(--red); outline-offset:3px; border-radius:2px; }
+
+  /* ---------- masthead ---------- */
+  .masthead{
+    display:flex; flex-wrap:wrap; gap:1rem;
+    align-items:center; justify-content:space-between;
+    padding:1rem clamp(1rem,4vw,3rem);
+    border-bottom:4px solid var(--brass);
+    background:var(--ink);
+  }
+  .brand{
+    font-size:clamp(1.3rem,2.4vw,1.7rem);
+    letter-spacing:.12em;
+    margin:0;
+  }
+  .brand small{
+    display:block;
+    font-family:'Public Sans',sans-serif;
+    text-transform:none;
+    letter-spacing:0;
+    font-weight:400;
+    color:var(--ivory);
+    font-size:.75rem;
+    opacity:.75;
+    margin-top:.15rem;
+  }
+  .toggles{ display:flex; gap:.6rem; flex-wrap:wrap; list-style:none; margin:0; padding:0; }
+  .toggle{
+    display:inline-flex; align-items:center; gap:.4rem;
+    padding:.35rem .8rem;
+    border:2px solid var(--brass-dim);
+    border-radius:999px;
+    text-decoration:none;
+    color:var(--ivory);
+    font-family:'Cutive Mono',monospace;
+    font-size:.75rem;
+    letter-spacing:.05em;
+  }
+  .toggle::before{
+    content:'';
+    width:.5rem; height:.5rem; border-radius:50%;
+    background:var(--brass); flex:none;
+  }
+  .toggle:hover{ border-color:var(--brass); }
+
+  /* ---------- rails ---------- */
+  .rail{
+    width:100%;
+    border-top:3px solid var(--brass-dim);
+    padding:clamp(2.2rem,6vw,4.5rem) clamp(1.1rem,4vw,3rem);
+  }
+  .rail-hero{ background:var(--panel); }
+  .rail-route{ background:var(--ink); }
+  .rail-mcp{ background:var(--panel); }
+  .rail-auth{ background:var(--ink); border-left:8px solid var(--red); }
+
+  .rail-inner{
+    max-width:1360px;
+    margin:0 auto;
+  }
+  .rail-heading{
+    font-size:clamp(1.4rem,3vw,2.1rem);
+    margin:0 0 .6rem;
+  }
+  .rail-lede{
+    max-width:56ch;
+    margin:0 0 2rem;
+    color:var(--ivory);
+    opacity:.92;
+  }
+
+  /* ---------- hero patch bay ---------- */
+  .patchbay{
+    position:relative;
+    display:flex;
+    flex-wrap:wrap;
+    align-items:center;
+    gap:2rem;
+  }
+  .jack-group{
+    display:flex;
+    flex-direction:column;
+    gap:.5rem;
+    min-width:220px;
+    flex:1 1 240px;
+  }
+  .jack-group .label{ font-size:.78rem; margin:0; }
+  .jack-group .label span{ color:var(--ivory); opacity:.6; text-transform:none; letter-spacing:0; font-family:'Public Sans',sans-serif; }
+  .field{
+    display:flex; align-items:center; gap:.75rem;
+  }
+  .jack{
+    flex:none;
+    width:3.4rem; height:3.4rem;
+    border-radius:50%;
+    background:radial-gradient(circle at 35% 30%, var(--ivory), #cdc6ac 60%, #aca684);
+    border:4px solid var(--brass);
+    box-shadow:inset 0 2px 5px rgba(0,0,0,.45);
+    display:flex; align-items:center; justify-content:center;
+  }
+  .jack-tip{ width:.8rem; height:.8rem; border-radius:50%; background:var(--red); }
+  .jack.is-live .jack-tip{ box-shadow:0 0 .5rem var(--red); }
+  input[type="url"], input[type="text"]{
+    width:100%;
+    padding:.65rem .8rem;
+    border-radius:.4rem;
+    border:2px solid var(--brass-dim);
+    background:var(--ink);
+    color:var(--ivory);
+    font-family:'Cutive Mono',monospace;
+    font-size:.95rem;
+  }
+  .rail-hero input{ background:var(--panel); }
+  input::placeholder{ color:rgba(232,226,208,.45); }
+  input:focus-visible{ border-color:var(--brass); }
+  .plug-btn{
+    align-self:flex-start;
+    background:var(--brass);
+    color:var(--ink);
+    border:none;
+    padding:.75rem 1.6rem;
+    border-radius:.4rem;
+    font-family:'Archivo Narrow',sans-serif;
+    font-weight:700;
+    letter-spacing:.08em;
+    text-transform:uppercase;
+    font-size:.95rem;
+  }
+  .plug-btn:hover{ background:#dfb52f; }
+  .plug-btn:disabled{ opacity:.6; cursor:progress; }
+  .error{
+    margin:0; min-height:1.2em;
+    color:var(--red); font-size:.82rem; font-family:'Public Sans',sans-serif;
+  }
+  .cable-stage{
+    flex:1 1 260px;
+    min-width:220px;
+    height:90px;
+    position:relative;
+  }
+  .cable-stage svg{ width:100%; height:100%; overflow:visible; }
+  .result-plate{
+    background:var(--ivory);
+    color:var(--ink);
+    border-radius:.4rem;
+    padding:.7rem .9rem;
+    font-family:'Cutive Mono',monospace;
+    font-size:.92rem;
+    min-height:2.6rem;
+    display:flex; align-items:center;
+    word-break:break-all;
+  }
+  .result-placeholder{ opacity:.55; }
+  .copy-row{ display:flex; align-items:center; gap:.7rem; flex-wrap:wrap; }
+  .copy-btn{
+    background:transparent;
+    border:2px solid var(--brass);
+    color:var(--brass);
+    padding:.4rem .9rem;
+    border-radius:.4rem;
+    font-family:'Cutive Mono',monospace;
+    font-size:.78rem;
+    letter-spacing:.05em;
+    text-transform:uppercase;
+  }
+  .copy-btn:hover{ background:var(--brass); color:var(--ink); }
+  .copy-feedback{
+    margin:0; min-height:1.1em; font-size:.8rem; color:var(--brass); font-family:'Public Sans',sans-serif;
+  }
+
+  /* ---------- route rail ---------- */
+  .terminals{
+    display:flex; flex-wrap:wrap; gap:1.4rem;
+  }
+  .terminal{
+    flex:1 1 240px;
+    background:var(--panel);
+    border:2px solid var(--brass-dim);
+    border-radius:.5rem;
+    padding:1.1rem 1.2rem;
+  }
+  .terminal .row-id{
+    display:inline-block;
+    font-family:'Cutive Mono',monospace;
+    color:var(--red);
+    font-size:.78rem;
+    margin-bottom:.4rem;
+  }
+  .terminal h3{ font-size:1rem; margin:0 0 .4rem; }
+  .terminal p{ margin:0; font-size:.9rem; opacity:.9; }
+  .sample-note{ display:block; margin-top:.5rem; font-size:.72rem; opacity:.65; font-style:italic; text-transform:none; font-family:'Public Sans',sans-serif; letter-spacing:0; }
+
+  /* ---------- mcp rail ---------- */
+  .trunks{
+    display:flex; flex-wrap:wrap; gap:1.2rem;
+  }
+  .trunk{
+    display:flex; flex-direction:column; align-items:center; gap:.5rem;
+    flex:1 1 140px;
+    text-align:center;
+  }
+  .trunk .jack{ width:3rem; height:3rem; }
+  .trunk .label{ font-size:.78rem; }
+  .mcp-note{ margin-top:2rem; max-width:60ch; font-size:.92rem; opacity:.9; }
+
+  /* ---------- auth rail ---------- */
+  .auth-plate{
+    display:flex; flex-wrap:wrap; gap:1.5rem; align-items:center;
+  }
+  .lock{
+    flex:none;
+    width:3.4rem; height:3.4rem;
+    border-radius:.5rem;
+    background:var(--red);
+    display:flex; align-items:center; justify-content:center;
+    color:var(--ivory);
+    font-family:'Cutive Mono',monospace;
+    font-weight:700;
+  }
+  .auth-plate p{ max-width:62ch; margin:0; font-size:.95rem; }
+  .auth-plate code{ font-family:'Cutive Mono',monospace; background:var(--panel); padding:.1rem .35rem; border-radius:.25rem; }
+
+  footer.plate{
+    border-top:4px solid var(--brass);
+    padding:1.4rem clamp(1.1rem,4vw,3rem);
+    display:flex; flex-wrap:wrap; gap:.5rem; justify-content:space-between;
+    font-family:'Cutive Mono',monospace; font-size:.75rem; opacity:.7;
+  }
+
+  @media (max-width:640px){
+    .patchbay{ flex-direction:column; align-items:stretch; }
+    .cable-stage{ order:2; height:40px; }
+    .jack-group{ min-width:0; }
+    .toggles{ width:100%; justify-content:flex-start; }
+  }
+
+  @media (prefers-reduced-motion:reduce){
+    *{ animation-duration:.001ms !important; animation-iteration-count:1 !important; transition-duration:.001ms !important; scroll-behavior:auto !important; }
+  }
+</style>
+</head>
+<body>
+
+<header class="masthead">
+  <p class="brand">TABLERO<small>patchbay de enlaces cortos, con clavija de verdad</small></p>
+  <ul class="toggles">
+    <li><a class="toggle" href="#rail-route">Ruta</a></li>
+    <li><a class="toggle" href="#rail-mcp">Agentes</a></li>
+    <li><a class="toggle" href="#rail-auth">Acceso</a></li>
+  </ul>
+</header>
+
+<main>
+  <section class="rail rail-hero" id="rail-hero">
+    <div class="rail-inner">
+      <h1 class="rail-heading">Enchufá tu URL. Sale un código, no una promesa.</h1>
+      <p class="rail-lede">Pegá el link, sumale un alias si querés, y armá la conexión. Cuando la clavija entra, ya tenés un short link que responde de verdad en <span class="mono">/r/:código</span>.</p>
+
+      <form id="patch-form" novalidate>
+        <div class="patchbay">
+          <div class="jack-group">
+            <label class="label" for="url-input">Línea de entrada</label>
+            <div class="field">
+              <span class="jack" aria-hidden="true"><span class="jack-tip"></span></span>
+              <input id="url-input" type="url" required placeholder="https://tu-sitio.com/pagina-larga" autocomplete="off" />
+            </div>
+          </div>
+
+          <div class="jack-group">
+            <label class="label" for="alias-input">Clavija <span>(opcional)</span></label>
+            <input id="alias-input" type="text" placeholder="mi-alias" autocomplete="off" maxlength="32" />
+            <p class="error" id="alias-error" role="alert"></p>
+            <button type="submit" class="plug-btn" id="plug-btn">Enchufar</button>
+          </div>
+
+          <div class="cable-stage" aria-hidden="true">
+            <svg viewBox="0 0 300 90" preserveAspectRatio="none">
+              <path id="cable-path" d="M0,45 C90,45 210,45 300,45" fill="none" stroke="var(--ivory)" stroke-width="5" stroke-linecap="round" opacity=".85"/>
+              <path id="cable-core" d="M0,45 C90,45 210,45 300,45" fill="none" stroke="var(--brass)" stroke-width="2" stroke-linecap="round"/>
+            </svg>
+          </div>
+
+          <div class="jack-group">
+            <label class="label" for="result-plate">Salida</label>
+            <div class="field">
+              <span class="jack" id="out-jack"><span class="jack-tip"></span></span>
+              <div class="result-plate mono" id="result-plate" aria-live="polite">
+                <span class="result-placeholder">— sin conexión —</span>
+              </div>
+            </div>
+            <div class="copy-row">
+              <button type="button" class="copy-btn" id="copy-btn" hidden>Copiar</button>
+              <p class="copy-feedback" id="copy-feedback" role="status"></p>
+            </div>
+          </div>
+        </div>
+      </form>
+    </div>
+  </section>
+
+  <section class="rail rail-route" id="rail-route">
+    <div class="rail-inner">
+      <h2 class="rail-heading">Lo que pasa cuando entra la llamada</h2>
+      <p class="rail-lede">Cada clavija abre una posta real. No hay pantalla intermedia ni animación de carga del lado del servidor: en <span class="mono">/r/:código</span> pasan tres cosas, siempre.</p>
+      <div class="terminals">
+        <div class="terminal">
+          <span class="row-id mono">A1</span>
+          <h3>302, directo</h3>
+          <p>El servidor redirige al destino real con un 302. No hay página intermedia disfrazando la espera.</p>
+        </div>
+        <div class="terminal">
+          <span class="row-id mono">A2</span>
+          <h3>Contador de clics</h3>
+          <p>Cada redirección suma uno.
+            <span class="sample-note">Ejemplo: 482 clics — dato de muestra, no en vivo.</span>
+          </p>
+        </div>
+        <div class="terminal">
+          <span class="row-id mono">A3</span>
+          <h3>Último toque</h3>
+          <p>Guardamos fecha y hora del último uso, para que sepas si la línea sigue viva.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="rail rail-mcp" id="rail-mcp">
+    <div class="rail-inner">
+      <h2 class="rail-heading">Una operadora que no duerme</h2>
+      <p class="rail-lede">Además del tablero, hay una central para agentes: un servidor MCP con cinco líneas troncales que Claude, Cursor o cualquier cliente compatible pueden tomar sin salir de su flujo de trabajo.</p>
+      <div class="trunks">
+        <div class="trunk"><span class="jack" aria-hidden="true"><span class="jack-tip"></span></span><span class="label">Crear</span></div>
+        <div class="trunk"><span class="jack" aria-hidden="true"><span class="jack-tip"></span></span><span class="label">Obtener</span></div>
+        <div class="trunk"><span class="jack" aria-hidden="true"><span class="jack-tip"></span></span><span class="label">Listar</span></div>
+        <div class="trunk"><span class="jack" aria-hidden="true"><span class="jack-tip"></span></span><span class="label">Actualizar</span></div>
+        <div class="trunk"><span class="jack" aria-hidden="true"><span class="jack-tip"></span></span><span class="label">Eliminar</span></div>
+      </div>
+      <p class="mcp-note">El agente arma, lee, lista, edita o da de baja una clavija — mismas reglas que si lo hicieras vos a mano en el tablero.</p>
+    </div>
+  </section>
+
+  <section class="rail rail-auth" id="rail-auth">
+    <div class="rail-inner">
+      <h2 class="rail-heading">El tablero tiene llave</h2>
+      <div class="auth-plate">
+        <span class="lock" aria-hidden="true">🔒</span>
+        <p>No hay línea pública. Armar, ver, listar, editar o dar de baja una clavija siempre pasa por tu clave — cabecera <code>x-api-key</code> o <code>Authorization: Bearer</code>. Sin clave, no hay tono de discado.</p>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer class="plate">
+  <span>TABLERO — patchbay de enlaces cortos.</span>
+  <span>solo registramos el clic y la hora, nada más.</span>
+</footer>
+
+<script>
+(function(){
+  'use strict';
+
+  var reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  var ALPHABET = 'abcdefghijkmnpqrstuvwxyz23456789';
+  var HOST = 'clavija.cx';
+
+  function generateCode(len){
+    len = len || 7;
+    var code = '';
+    for (var i = 0; i < len; i++){
+      code += ALPHABET[Math.floor(Math.random() * ALPHABET.length)];
+    }
+    return code;
+  }
+
+  var form = document.getElementById('patch-form');
+  var urlInput = document.getElementById('url-input');
+  var aliasInput = document.getElementById('alias-input');
+  var aliasError = document.getElementById('alias-error');
+  var plugBtn = document.getElementById('plug-btn');
+  var resultPlate = document.getElementById('result-plate');
+  var outJack = document.getElementById('out-jack');
+  var copyBtn = document.getElementById('copy-btn');
+  var copyFeedback = document.getElementById('copy-feedback');
+  var cablePath = document.getElementById('cable-path');
+  var cableCore = document.getElementById('cable-core');
+
+  var lastUrl = '';
+  var copyTimer = null;
+
+  function validAlias(v){
+    return /^[a-z0-9-]{3,32}$/.test(v);
+  }
+
+  form.addEventListener('submit', function(evt){
+    evt.preventDefault();
+    aliasError.textContent = '';
+
+    var alias = aliasInput.value.trim().toLowerCase();
+    if (alias && !validAlias(alias)){
+      aliasError.textContent = 'Esa clavija no engancha. Usá entre 3 y 32 caracteres: minúsculas, números y guiones.';
+      return;
+    }
+
+    plugBtn.disabled = true;
+    resultPlate.innerHTML = '<span class="result-placeholder">…conectando</span>';
+    outJack.classList.remove('is-live');
+
+    var delay = reduceMotion ? Math.floor(Math.random() * 60) + 20 : Math.floor(Math.random() * 500) + 400;
+
+    window.setTimeout(function(){
+      var code = alias || generateCode(7);
+      lastUrl = HOST + '/r/' + code;
+      resultPlate.textContent = lastUrl;
+      outJack.classList.add('is-live');
+      copyBtn.hidden = false;
+      plugBtn.disabled = false;
+
+      if (!reduceMotion){
+        cableCore.style.stroke = 'var(--red)';
+        window.setTimeout(function(){ cableCore.style.stroke = 'var(--brass)'; }, 350);
+      }
+    }, delay);
+  });
+
+  copyBtn.addEventListener('click', function(){
+    if (!lastUrl) return;
+
+    function showFeedback(msg){
+      copyFeedback.textContent = msg;
+      if (copyTimer) window.clearTimeout(copyTimer);
+      copyTimer = window.setTimeout(function(){ copyFeedback.textContent = ''; }, reduceMotion ? 400 : 2200);
+    }
+
+    var full = 'https://' + lastUrl;
+
+    if (navigator.clipboard && navigator.clipboard.writeText){
+      navigator.clipboard.writeText(full).then(function(){
+        showFeedback('Copiado a la clavija.');
+      }).catch(function(){
+        fallbackCopy(full, showFeedback);
+      });
+    } else {
+      fallbackCopy(full, showFeedback);
+    }
+  });
+
+  function fallbackCopy(text, cb){
+    try {
+      var ta = document.createElement('textarea');
+      ta.value = text;
+      ta.setAttribute('readonly', '');
+      ta.style.position = 'fixed';
+      ta.style.left = '-9999px';
+      document.body.appendChild(ta);
+      ta.select();
+      var ok = document.execCommand('copy');
+      document.body.removeChild(ta);
+      cb(ok ? 'Copiado a la clavija.' : 'No se pudo copiar. Copialo a mano.');
+    } catch (e) {
+      cb('No se pudo copiar. Copialo a mano.');
+    }
+  }
+
+  if (!reduceMotion){
+    var stage = document.querySelector('.cable-stage');
+    if (stage){
+      stage.addEventListener('mousemove', function(evt){
+        var rect = stage.getBoundingClientRect();
+        var relY = (evt.clientY - rect.top) / rect.height;
+        var sag = 45 + (relY - 0.5) * 30;
+        var d = 'M0,45 C90,' + sag.toFixed(1) + ' 210,' + sag.toFixed(1) + ' 300,45';
+        cablePath.setAttribute('d', d);
+        cableCore.setAttribute('d', d);
+      });
+      stage.addEventListener('mouseleave', function(){
+        cablePath.setAttribute('d', 'M0,45 C90,45 210,45 300,45');
+        cableCore.setAttribute('d', 'M0,45 C90,45 210,45 300,45');
+      });
+    }
+  }
+})();
+</script>
+</body>
+</html>
