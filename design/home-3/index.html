@@ -1,0 +1,799 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Legajo — mesa de entradas para tus links</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Familjen+Grotesk:wght@500;600;700&family=Karla:wght@400;500;700&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --card-stock:#DCE3E8;
+    --paper:#F7F9FA;
+    --ink:#243447;
+    --stamp:#7A2E39;
+    --file-green:#3F7D6E;
+    --ink-soft: rgba(36,52,71,.62);
+    --ink-faint: rgba(36,52,71,.32);
+    --display: "Familjen Grotesk", "Segoe UI Semibold", system-ui, sans-serif;
+    --body: "Karla", "Helvetica Neue", Arial, sans-serif;
+    --mono: "DM Mono", "SFMono-Regular", Consolas, monospace;
+    --radius-card: 4px 14px 14px 14px;
+  }
+
+  *,*::before,*::after{ box-sizing:border-box; }
+  html{ -webkit-text-size-adjust:100%; }
+  body{
+    margin:0;
+    min-height:100vh;
+    background:var(--card-stock);
+    background-image:
+      radial-gradient(rgba(36,52,71,.05) 1px, transparent 1px);
+    background-size: 22px 22px;
+    color:var(--ink);
+    font-family:var(--body);
+    line-height:1.5;
+  }
+
+  a{ color:var(--file-green); }
+  a:hover{ color:var(--stamp); }
+
+  :focus-visible{
+    outline: 2.5px solid var(--stamp);
+    outline-offset: 3px;
+    border-radius: 2px;
+  }
+
+  .wrap{
+    max-width: 880px;
+    margin: 0 auto;
+    padding: clamp(1.25rem, 4vw, 3rem) clamp(1rem, 4vw, 2rem) 4rem;
+  }
+
+  /* ---------- masthead ---------- */
+  .masthead{
+    display:flex;
+    align-items:flex-start;
+    justify-content:space-between;
+    gap:1.5rem;
+    flex-wrap:wrap;
+    padding-bottom: clamp(1.5rem, 4vw, 2.5rem);
+  }
+  .brand{
+    display:flex;
+    align-items:center;
+    gap:.75rem;
+  }
+  .brand-seal{
+    width:44px; height:44px;
+    flex:none;
+    border:2px solid var(--ink);
+    border-radius: 3px 10px 10px 3px;
+    transform: rotate(-4deg);
+    display:flex; align-items:center; justify-content:center;
+    font-family:var(--mono);
+    font-size:.62rem;
+    letter-spacing:.03em;
+    color:var(--ink);
+    background: var(--paper);
+  }
+  .brand-name{
+    font-family:var(--display);
+    font-weight:700;
+    font-size:1.5rem;
+    letter-spacing:-.01em;
+  }
+  .brand-tag{
+    font-family:var(--mono);
+    font-size:.78rem;
+    color:var(--ink-soft);
+    letter-spacing:.02em;
+    margin-top:.15rem;
+  }
+  .masthead-note{
+    font-family:var(--mono);
+    font-size:.72rem;
+    color:var(--ink-soft);
+    max-width:20rem;
+    text-align:right;
+    line-height:1.55;
+  }
+
+  .hero-line{
+    font-family:var(--display);
+    font-weight:600;
+    font-size: clamp(1.5rem, 4.2vw, 2.35rem);
+    line-height:1.15;
+    letter-spacing:-.01em;
+    max-width: 34rem;
+    margin: 0 0 .6rem;
+  }
+  .hero-sub{
+    font-size: 1rem;
+    color: var(--ink-soft);
+    max-width: 36rem;
+    margin: 0 0 clamp(1.75rem, 4vw, 2.75rem);
+  }
+
+  /* ---------- tab rail + stack ---------- */
+  .stack-section{ position:relative; }
+
+  .tab-rail{
+    display:flex;
+    gap:.4rem;
+    padding-left: clamp(.5rem, 2vw, 1.25rem);
+    position:relative;
+    z-index:6;
+    overflow-x:auto;
+    scrollbar-width:none;
+  }
+  .tab-rail::-webkit-scrollbar{ display:none; }
+
+  .tab-btn{
+    font-family:var(--mono);
+    font-size: clamp(.72rem, 1.6vw, .82rem);
+    letter-spacing:.06em;
+    text-transform:uppercase;
+    color: var(--ink-soft);
+    background: var(--card-stock);
+    border: 1px solid rgba(36,52,71,.22);
+    border-bottom:none;
+    padding: .6rem 1rem .5rem;
+    cursor:pointer;
+    clip-path: polygon(8% 0, 92% 0, 100% 100%, 0 100%);
+    transform: translateY(6px);
+    transition: transform .15s ease, background .15s ease, color .15s ease;
+    flex: none;
+    white-space: nowrap;
+  }
+  .tab-btn:hover{ color: var(--ink); }
+  .tab-btn[aria-selected="true"]{
+    background: var(--paper);
+    color: var(--ink);
+    font-weight:500;
+    transform: translateY(0);
+    border-color: rgba(36,52,71,.22);
+  }
+
+  .card-body-wrap{
+    position:relative;
+    min-height: 30rem;
+  }
+  .card-body-wrap::before,
+  .card-body-wrap::after{
+    content:"";
+    position:absolute;
+    inset:0;
+    border-radius: var(--radius-card);
+    z-index:1;
+  }
+  .card-body-wrap::before{
+    background: var(--card-stock);
+    border: 1px solid rgba(36,52,71,.18);
+    transform: translate(12px, 16px) rotate(1deg);
+  }
+  .card-body-wrap::after{
+    background: var(--paper);
+    border: 1px solid rgba(36,52,71,.14);
+    transform: translate(-9px, 22px) rotate(-.8deg);
+  }
+
+  .record-card{
+    position:relative;
+    z-index:2;
+    display:none;
+    background: var(--paper);
+    border: 1px solid rgba(36,52,71,.18);
+    border-radius: var(--radius-card);
+    box-shadow: 0 24px 44px -26px rgba(36,52,71,.55);
+    padding: clamp(1.4rem, 4vw, 2.5rem);
+  }
+  .record-card.is-front{ display:block; }
+
+  .card-kicker{
+    font-family:var(--mono);
+    font-size:.72rem;
+    letter-spacing:.08em;
+    text-transform:uppercase;
+    color: var(--file-green);
+    margin: 0 0 .5rem;
+  }
+  .card-title{
+    font-family:var(--display);
+    font-weight:600;
+    font-size: clamp(1.25rem, 3vw, 1.65rem);
+    margin: 0 0 .5rem;
+    letter-spacing:-.01em;
+  }
+  .card-body p{
+    color: var(--ink-soft);
+    margin: 0 0 1rem;
+    max-width: 42rem;
+  }
+
+  /* ---------- ALTA form ---------- */
+  .form-grid{
+    display:grid;
+    gap: 1rem;
+    max-width: 34rem;
+    margin-top: 1.25rem;
+  }
+  .field label{
+    display:block;
+    font-family:var(--mono);
+    font-size:.75rem;
+    letter-spacing:.03em;
+    color: var(--ink);
+    margin-bottom:.35rem;
+  }
+  .field input{
+    width:100%;
+    font: inherit;
+    font-family: var(--body);
+    font-size: .95rem;
+    padding: .65rem .8rem;
+    border: 1.5px solid rgba(36,52,71,.3);
+    border-radius: 6px;
+    background: #fff;
+    color: var(--ink);
+  }
+  .field input:focus-visible{ outline-offset:1px; }
+  .field-hint{
+    font-family:var(--mono);
+    font-size:.68rem;
+    color: var(--ink-faint);
+    margin-top:.3rem;
+  }
+  .field-error{
+    font-family:var(--mono);
+    font-size:.75rem;
+    color: var(--stamp);
+    margin-top:.4rem;
+    min-height: 1em;
+  }
+
+  .btn{
+    font-family:var(--mono);
+    font-size:.82rem;
+    letter-spacing:.04em;
+    text-transform:uppercase;
+    color: var(--paper);
+    background: var(--ink);
+    border: none;
+    border-radius: 5px;
+    padding: .75rem 1.4rem;
+    cursor:pointer;
+    width: max-content;
+    transition: background .15s ease, transform .1s ease;
+  }
+  .btn:hover{ background: var(--stamp); }
+  .btn:active{ transform: translateY(1px); }
+  .btn.is-ghost{
+    background: transparent;
+    color: var(--ink);
+    border: 1.5px solid rgba(36,52,71,.35);
+  }
+  .btn.is-ghost:hover{ background: rgba(36,52,71,.06); color: var(--ink); }
+  .btn[disabled]{ opacity:.55; cursor:default; }
+
+  .status-line{
+    font-family:var(--mono);
+    font-size:.78rem;
+    color: var(--ink-soft);
+    margin-top: .9rem;
+    min-height: 1.1em;
+  }
+
+  .result{
+    display:none;
+    margin-top:1.5rem;
+    padding: 1.1rem 1.25rem 1.3rem;
+    border: 1px dashed rgba(36,52,71,.35);
+    border-radius: 8px;
+    background: var(--card-stock);
+    position: relative;
+    overflow: visible;
+  }
+  .result.is-visible{ display:block; }
+
+  .result-label{
+    font-family:var(--mono);
+    font-size:.7rem;
+    letter-spacing:.05em;
+    text-transform:uppercase;
+    color: var(--ink-soft);
+    margin:0 0 .3rem;
+  }
+  .result-url{
+    font-family:var(--mono);
+    font-size: clamp(.95rem, 2.6vw, 1.15rem);
+    color: var(--ink);
+    word-break: break-all;
+    margin: 0 0 .9rem;
+  }
+  .result-actions{ display:flex; align-items:center; gap:.8rem; flex-wrap:wrap; }
+  .copy-feedback{
+    font-family:var(--mono);
+    font-size:.75rem;
+    color: var(--file-green);
+  }
+
+  /* ---------- stamp ---------- */
+  .stamp{
+    position:absolute;
+    top: -14px;
+    right: 10px;
+    font-family:var(--display);
+    font-weight:700;
+    font-size: .95rem;
+    letter-spacing:.14em;
+    color: var(--stamp);
+    border: 3px solid var(--stamp);
+    border-radius: 50%;
+    padding: .55rem .3rem;
+    width: 4.6rem;
+    height: 4.6rem;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    text-align:center;
+    text-transform:uppercase;
+    transform: rotate(-9deg) scale(1);
+    opacity: 1;
+    background: rgba(247,249,250,.4);
+  }
+  .stamp::after{
+    content: attr(data-word);
+    position:absolute;
+    inset:0;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    color: rgba(122,46,57,.35);
+    transform: translate(2px,1.5px) rotate(-9deg);
+    border-radius: 50%;
+    z-index:-1;
+  }
+  .stamp.is-thunk{ animation: thunk .32s cubic-bezier(.2,1.6,.4,1); }
+  @keyframes thunk{
+    0%{ transform: rotate(-9deg) scale(2.4); opacity:0; }
+    60%{ opacity:1; }
+    100%{ transform: rotate(-9deg) scale(1); opacity:1; }
+  }
+
+  /* sample lifecycle record on CICLO card */
+  .sample-record{
+    position:relative;
+    margin: 1.5rem 0 1rem;
+    max-width: 26rem;
+    padding: 1.1rem 1.3rem;
+    background: var(--paper);
+    border: 1px solid rgba(36,52,71,.2);
+    border-radius: 6px 12px 12px 12px;
+    box-shadow: 0 10px 24px -16px rgba(36,52,71,.5);
+  }
+  .sample-record-code{
+    font-family:var(--mono);
+    font-size:.9rem;
+    color: var(--ink);
+  }
+  .sample-record-meta{
+    font-family:var(--mono);
+    font-size:.72rem;
+    color: var(--ink-faint);
+    margin-top:.3rem;
+  }
+  .sample-stamps{
+    position:absolute;
+    top:-16px;
+    right: 6px;
+    display:flex;
+  }
+  .sample-stamps .stamp{
+    position: static;
+    width: 3.6rem;
+    height: 3.6rem;
+    font-size:.62rem;
+    margin-left: -1.1rem;
+  }
+  .sample-stamps .stamp:nth-child(1){ transform: rotate(-11deg); color: var(--file-green); border-color: var(--file-green); }
+  .sample-stamps .stamp:nth-child(1)::after{ color: rgba(63,125,110,.32); transform: translate(2px,1.5px) rotate(-11deg); }
+  .sample-stamps .stamp:nth-child(2){ transform: rotate(4deg); }
+  .sample-stamps .stamp:nth-child(3){ transform: rotate(-4deg); color: var(--ink); border-color: var(--ink); }
+  .sample-stamps .stamp:nth-child(3)::after{ color: rgba(36,52,71,.3); transform: translate(2px,1.5px) rotate(-4deg); }
+  .sample-stamps.is-thunk .stamp{ animation: thunk .32s cubic-bezier(.2,1.6,.4,1); }
+  .sample-stamps .stamp:nth-child(2).is-delay{ animation-delay:.12s; }
+  .sample-stamps .stamp:nth-child(3).is-delay{ animation-delay:.24s; }
+
+  /* ---------- AGENTES ---------- */
+  .tool-list{
+    list-style:none;
+    margin: 1.25rem 0 0;
+    padding:0;
+    display:grid;
+    gap:.7rem;
+    max-width: 40rem;
+  }
+  .tool-list li{
+    display:grid;
+    grid-template-columns: 7rem 1fr;
+    gap: .9rem;
+    padding: .7rem 0;
+    border-top: 1px solid rgba(36,52,71,.14);
+    align-items:baseline;
+  }
+  .tool-list li:first-child{ border-top:none; }
+  .tool-name{
+    font-family:var(--mono);
+    font-size:.82rem;
+    color: var(--file-green);
+    font-weight:500;
+  }
+  .tool-desc{ color: var(--ink-soft); font-size:.92rem; }
+
+  /* ---------- FICHA ---------- */
+  .spec-list{
+    margin: 1.25rem 0 1.4rem;
+    padding:0;
+    list-style:none;
+    display:grid;
+    gap: .9rem;
+    max-width: 40rem;
+  }
+  .spec-list dt{
+    font-family:var(--mono);
+    font-size:.72rem;
+    letter-spacing:.04em;
+    text-transform:uppercase;
+    color: var(--ink-faint);
+  }
+  .spec-list dd{
+    margin: .2rem 0 0;
+    color: var(--ink-soft);
+  }
+  code.inline{
+    font-family:var(--mono);
+    font-size:.88em;
+    background: var(--card-stock);
+    padding: .1em .35em;
+    border-radius:3px;
+    color: var(--ink);
+  }
+  pre.codeblock{
+    font-family:var(--mono);
+    font-size: .8rem;
+    line-height:1.6;
+    background: var(--ink);
+    color: var(--card-stock);
+    padding: 1rem 1.1rem;
+    border-radius: 8px;
+    overflow-x:auto;
+    max-width: 40rem;
+  }
+  pre.codeblock .tok-key{ color:#9FD8C7; }
+
+  footer.fineprint{
+    margin-top: clamp(2.5rem, 6vw, 3.5rem);
+    text-align:center;
+    font-family:var(--mono);
+    font-size:.72rem;
+    color: var(--ink-faint);
+  }
+
+  @media (prefers-reduced-motion: reduce){
+    *, *::before, *::after{
+      animation-duration: 0.001ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.001ms !important;
+    }
+  }
+
+  @media (max-width: 560px){
+    .tool-list li{ grid-template-columns: 1fr; gap:.15rem; }
+    .card-body-wrap::before, .card-body-wrap::after{ display:none; }
+    .masthead{ flex-direction:column; }
+    .masthead-note{ text-align:left; }
+  }
+</style>
+</head>
+<body>
+  <div class="wrap">
+
+    <header class="masthead">
+      <div class="brand">
+        <div class="brand-seal" aria-hidden="true">LGJ</div>
+        <div>
+          <div class="brand-name">Legajo</div>
+          <div class="brand-tag">Mesa de entradas para tus links</div>
+        </div>
+      </div>
+      <p class="masthead-note">Expedientes reales, con clave de API y redirección 302 con seguimiento. Esta página no manda nada por red: lo que ves acá es una maqueta.</p>
+    </header>
+
+    <h1 class="hero-line">Cada link es un expediente.</h1>
+    <p class="hero-sub">Se abre con un código, se puede enmendar sin perderlo, y si ya no sirve, se retira sin borrarlo del archivo.</p>
+
+    <section class="stack-section" aria-label="Expedientes de Legajo">
+      <div class="tab-rail" role="tablist" aria-label="Elegir expediente">
+        <button class="tab-btn" role="tab" id="tab-alta" aria-controls="card-alta" aria-selected="true" data-card="alta">Alta</button>
+        <button class="tab-btn" role="tab" id="tab-ciclo" aria-controls="card-ciclo" aria-selected="false" data-card="ciclo">Ciclo</button>
+        <button class="tab-btn" role="tab" id="tab-agentes" aria-controls="card-agentes" aria-selected="false" data-card="agentes">Agentes</button>
+        <button class="tab-btn" role="tab" id="tab-ficha" aria-controls="card-ficha" aria-selected="false" data-card="ficha">Ficha</button>
+      </div>
+
+      <div class="card-body-wrap">
+
+        <!-- ALTA -->
+        <article class="record-card is-front" id="card-alta" role="tabpanel" aria-labelledby="tab-alta" data-card="alta">
+          <p class="card-kicker">Ficha de alta</p>
+          <h2 class="card-title">Abrí un expediente nuevo</h2>
+          <div class="card-body">
+            <p>Pegá la URL, poné un alias si querés, y quedá con tu código archivado.</p>
+          </div>
+
+          <form class="form-grid" id="shorten-form" novalidate>
+            <div class="field">
+              <label for="input-url">URL de destino</label>
+              <input type="url" id="input-url" name="url" placeholder="https://tu-sitio.com/pagina-larguisima" required autocomplete="off">
+            </div>
+            <div class="field">
+              <label for="input-alias">Alias (opcional)</label>
+              <input type="text" id="input-alias" name="alias" placeholder="mi-alias" autocomplete="off" maxlength="32">
+              <p class="field-hint">3 a 32 caracteres: minúsculas, números y guiones.</p>
+              <p class="field-error" id="alias-error" role="alert"></p>
+            </div>
+            <button type="submit" class="btn" id="submit-btn">Archivar</button>
+            <p class="status-line" id="status-line" aria-live="polite"></p>
+          </form>
+
+          <div class="result" id="result-box" aria-live="polite">
+            <span class="stamp" id="created-stamp" data-word="CREADO">CREADO</span>
+            <p class="result-label">Quedó archivado en</p>
+            <p class="result-url" id="result-url">legajo.ar/r/xxxxxxx</p>
+            <div class="result-actions">
+              <button type="button" class="btn is-ghost" id="copy-btn">Copiar</button>
+              <span class="copy-feedback" id="copy-feedback"></span>
+            </div>
+          </div>
+        </article>
+
+        <!-- CICLO -->
+        <article class="record-card" id="card-ciclo" role="tabpanel" aria-labelledby="tab-ciclo" data-card="ciclo" hidden>
+          <p class="card-kicker">Ciclo de vida</p>
+          <h2 class="card-title">Un expediente, tres sellos</h2>
+          <div class="card-body">
+            <p>El código no cambia nunca. Lo que cambia es el destino al que apunta, o el estado del expediente.</p>
+            <p><strong>Enmendar:</strong> actualizá la URL de destino cuando haga falta — el link sigue funcionando con el mismo código de siempre.</p>
+            <p><strong>Retirar:</strong> si el expediente ya no sirve, lo das de baja. No se borra: queda retirado en el archivo, con fecha.</p>
+          </div>
+
+          <div class="sample-record" id="sample-record">
+            <div class="sample-stamps" id="sample-stamps">
+              <span class="stamp" data-word="CREADO" style="width:0;height:0;padding:0;border:none;position:absolute;visibility:hidden">CREADO</span>
+            </div>
+            <p class="sample-record-code">legajo.ar/r/k7m2xpq</p>
+            <p class="sample-record-meta">Ejemplo — 214 clics registrados · retirado el 03/2026</p>
+          </div>
+          <button type="button" class="btn is-ghost" id="replay-stamps">Volver a sellar</button>
+        </article>
+
+        <!-- AGENTES -->
+        <article class="record-card" id="card-agentes" role="tabpanel" aria-labelledby="tab-agentes" data-card="agentes" hidden>
+          <p class="card-kicker">Mesa de agentes</p>
+          <h2 class="card-title">Tu asistente también puede archivar</h2>
+          <div class="card-body">
+            <p>Un servidor MCP expone cinco herramientas. Claude, Cursor o cualquier cliente compatible las usa directo desde tu flujo de trabajo, sin que abras esta página.</p>
+          </div>
+          <ul class="tool-list">
+            <li><span class="tool-name">crear</span><span class="tool-desc">Abre un expediente nuevo con la URL que le pases.</span></li>
+            <li><span class="tool-name">obtener</span><span class="tool-desc">Trae los datos de un expediente puntual.</span></li>
+            <li><span class="tool-name">listar</span><span class="tool-desc">Junta todos los expedientes activos.</span></li>
+            <li><span class="tool-name">actualizar</span><span class="tool-desc">Enmienda el destino o el alias sin tocar el código.</span></li>
+            <li><span class="tool-name">eliminar</span><span class="tool-desc">Retira el expediente del uso, sin borrarlo del archivo.</span></li>
+          </ul>
+        </article>
+
+        <!-- FICHA -->
+        <article class="record-card" id="card-ficha" role="tabpanel" aria-labelledby="tab-ficha" data-card="ficha" hidden>
+          <p class="card-kicker">Ficha técnica</p>
+          <h2 class="card-title">Para quien prefiere hablar con la API</h2>
+          <dl class="spec-list">
+            <div>
+              <dt>Autenticación</dt>
+              <dd>Cada pedido lleva tu clave en el header <code class="inline">x-api-key</code> o en <code class="inline">Authorization: Bearer</code>.</dd>
+            </div>
+            <div>
+              <dt>Redirección</dt>
+              <dd><code class="inline">GET /r/:codigo</code> — redirección 302 real. Queda contado el clic y guardada la fecha del último.</dd>
+            </div>
+            <div>
+              <dt>Ciclo completo</dt>
+              <dd>Listar, ver, enmendar y retirar (baja lógica) cualquier expediente que sea tuyo.</dd>
+            </div>
+          </dl>
+          <pre class="codeblock"><code>curl -X POST https://tu-dominio/api/short-links \
+  -H <span class="tok-key">"x-api-key: TU_CLAVE"</span> \
+  -H "content-type: application/json" \
+  -d '{"originalUrl":"https://ejemplo.com/pagina"}'</code></pre>
+        </article>
+
+      </div>
+    </section>
+
+    <footer class="fineprint">Legajo es una maqueta de diseño. Ningún pedido de esta página sale por red.</footer>
+  </div>
+
+<script>
+(function(){
+  "use strict";
+
+  var ALPHABET = "abcdefghijkmnpqrstuvwxyz23456789";
+  var ALIAS_RE = /^[a-z0-9-]{3,32}$/;
+  var HOST = "legajo.ar/r/";
+
+  function prefersReducedMotion(){
+    return window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  }
+
+  function genCode(len){
+    len = len || 7;
+    var s = "";
+    for (var i = 0; i < len; i++){
+      s += ALPHABET[Math.floor(Math.random() * ALPHABET.length)];
+    }
+    return s;
+  }
+
+  // ---- tabs ----
+  var tabs = Array.prototype.slice.call(document.querySelectorAll(".tab-btn"));
+  var cards = Array.prototype.slice.call(document.querySelectorAll(".record-card"));
+
+  function selectCard(name){
+    tabs.forEach(function(t){
+      var active = t.getAttribute("data-card") === name;
+      t.setAttribute("aria-selected", active ? "true" : "false");
+    });
+    cards.forEach(function(c){
+      var active = c.getAttribute("data-card") === name;
+      c.classList.toggle("is-front", active);
+      if (active){ c.removeAttribute("hidden"); } else { c.setAttribute("hidden", ""); }
+    });
+  }
+
+  tabs.forEach(function(t){
+    t.addEventListener("click", function(){ selectCard(t.getAttribute("data-card")); });
+  });
+
+  // ---- shorten form ----
+  var form = document.getElementById("shorten-form");
+  var urlInput = document.getElementById("input-url");
+  var aliasInput = document.getElementById("input-alias");
+  var aliasError = document.getElementById("alias-error");
+  var submitBtn = document.getElementById("submit-btn");
+  var statusLine = document.getElementById("status-line");
+  var resultBox = document.getElementById("result-box");
+  var resultUrl = document.getElementById("result-url");
+  var createdStamp = document.getElementById("created-stamp");
+  var copyBtn = document.getElementById("copy-btn");
+  var copyFeedback = document.getElementById("copy-feedback");
+
+  var pendingTimer = null;
+
+  function resetFeedback(){
+    copyFeedback.textContent = "";
+  }
+
+  form.addEventListener("submit", function(evt){
+    evt.preventDefault();
+    aliasError.textContent = "";
+    resetFeedback();
+
+    var url = urlInput.value.trim();
+    var alias = aliasInput.value.trim();
+
+    if (!url){
+      aliasError.textContent = "";
+      statusLine.textContent = "Falta la URL. No hay expediente sin destino.";
+      urlInput.focus();
+      return;
+    }
+
+    if (alias && !ALIAS_RE.test(alias)){
+      aliasError.textContent = "Ese alias no sirve. Usá entre 3 y 32 caracteres, solo minúsculas, números y guiones.";
+      aliasInput.focus();
+      return;
+    }
+
+    if (pendingTimer){ clearTimeout(pendingTimer); }
+
+    submitBtn.disabled = true;
+    resultBox.classList.remove("is-visible");
+    statusLine.textContent = "Sellando el expediente…";
+
+    var reduced = prefersReducedMotion();
+    var latency = reduced ? 60 : (400 + Math.floor(Math.random() * 500));
+
+    pendingTimer = setTimeout(function(){
+      var code = alias || genCode(7);
+      resultUrl.textContent = HOST + code;
+      resultBox.classList.add("is-visible");
+      statusLine.textContent = "Expediente archivado.";
+      submitBtn.disabled = false;
+
+      if (!reduced){
+        createdStamp.classList.remove("is-thunk");
+        void createdStamp.offsetWidth;
+        createdStamp.classList.add("is-thunk");
+      }
+      pendingTimer = null;
+    }, latency);
+  });
+
+  function copyText(text){
+    if (navigator.clipboard && navigator.clipboard.writeText){
+      return navigator.clipboard.writeText(text).then(
+        function(){ return true; },
+        function(){ return fallbackCopy(text); }
+      );
+    }
+    return Promise.resolve(fallbackCopy(text));
+  }
+
+  function fallbackCopy(text){
+    try{
+      var ta = document.createElement("textarea");
+      ta.value = text;
+      ta.setAttribute("readonly", "");
+      ta.style.position = "fixed";
+      ta.style.top = "-1000px";
+      ta.style.opacity = "0";
+      document.body.appendChild(ta);
+      ta.focus();
+      ta.select();
+      var ok = document.execCommand("copy");
+      document.body.removeChild(ta);
+      return ok;
+    } catch (e){
+      return false;
+    }
+  }
+
+  copyBtn.addEventListener("click", function(){
+    var text = resultUrl.textContent;
+    copyText(text).then(function(ok){
+      copyFeedback.textContent = ok ? "Copiado." : "No se pudo copiar. Copialo a mano.";
+    });
+  });
+
+  // ---- lifecycle sample stamps ----
+  var sampleStampsWrap = document.getElementById("sample-stamps");
+  var replayBtn = document.getElementById("replay-stamps");
+
+  function buildSampleStamps(){
+    sampleStampsWrap.innerHTML =
+      '<span class="stamp" data-word="CREADO">CREADO</span>' +
+      '<span class="stamp is-delay" data-word="ENMENDADO" style="font-size:.56rem;">ENMEND.</span>' +
+      '<span class="stamp is-delay" data-word="RETIRADO">RETIRADO</span>';
+  }
+  buildSampleStamps();
+
+  function playStamps(){
+    var reduced = prefersReducedMotion();
+    var stamps = sampleStampsWrap.querySelectorAll(".stamp");
+    sampleStampsWrap.classList.remove("is-thunk");
+    if (reduced){
+      sampleStampsWrap.classList.add("is-thunk");
+      return;
+    }
+    void sampleStampsWrap.offsetWidth;
+    sampleStampsWrap.classList.add("is-thunk");
+  }
+  playStamps();
+
+  replayBtn.addEventListener("click", playStamps);
+
+})();
+</script>
+</body>
+</html>
