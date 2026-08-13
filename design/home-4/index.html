@@ -1,0 +1,502 @@
+<!DOCTYPE html>
+<html lang="es-AR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>plancha.click — cada clic queda impreso</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Anton&family=Epilogue:wght@400;500;700&family=Azeret+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --paper: #E9EAE4;
+    --blue: #0078BF;
+    --pink: #FF48B0;
+    --yellow: #FFE800;
+    --plum: #4A2B63;
+
+    --font-display: 'Anton', 'Arial Narrow', Impact, sans-serif;
+    --font-body: 'Epilogue', 'Segoe UI', Helvetica, Arial, sans-serif;
+    --font-utility: 'Azeret Mono', ui-monospace, 'Courier New', monospace;
+  }
+
+  * { box-sizing: border-box; }
+
+  html { background: var(--paper); }
+
+  body {
+    margin: 0;
+    background: var(--paper);
+    color: var(--plum);
+    font-family: var(--font-body);
+    scroll-snap-type: y proximity;
+  }
+
+  ::selection { background: var(--yellow); color: var(--plum); }
+
+  :focus-visible {
+    outline: 3px solid var(--blue);
+    outline-offset: 3px;
+  }
+
+  .plate {
+    min-height: 100vh;
+    scroll-snap-align: start;
+    position: relative;
+    padding: 3rem 1.25rem;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    overflow: hidden;
+    border-bottom: 2px solid var(--plum);
+  }
+
+  .plate__inner { max-width: 68rem; margin: 0 auto; width: 100%; position: relative; }
+
+  .utility-line {
+    font-family: var(--font-utility);
+    font-size: 0.72rem;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--blue);
+  }
+
+  /* ---- overprint misregistration (signature) ---- */
+  .misreg {
+    position: relative;
+    display: inline-block;
+  }
+
+  .misreg__layer {
+    position: absolute;
+    inset: 0;
+    mix-blend-mode: multiply;
+    transform: translate(var(--dx, 0), var(--dy, 0));
+    transition: transform 0.35s ease;
+    pointer-events: none;
+    white-space: inherit;
+  }
+
+  .misreg__layer--blue { color: var(--blue); --dx: -4px; --dy: -3px; }
+  .misreg__layer--pink { color: var(--pink); --dx: 4px; --dy: 3px; }
+
+  .misreg__base { position: relative; color: var(--plum); }
+
+  .misreg:hover .misreg__layer,
+  .misreg:focus-within .misreg__layer,
+  .plate:hover .misreg__layer {
+    --dx: 0px;
+    --dy: 0px;
+  }
+
+  .headline {
+    font-family: var(--font-display);
+    font-weight: 400;
+    font-size: clamp(2.6rem, 9vw, 6.5rem);
+    line-height: 0.95;
+    letter-spacing: 0.005em;
+    text-transform: uppercase;
+    margin: 0.6em 0 0.3em;
+  }
+
+  .headline--tilt { transform: rotate(-1.2deg); }
+
+  .plate--hero .headline { margin-left: -0.02em; }
+
+  .lede {
+    font-family: var(--font-body);
+    font-size: clamp(1rem, 2.2vw, 1.25rem);
+    max-width: 34rem;
+    line-height: 1.5;
+  }
+
+  .plate--hero { align-items: flex-start; }
+
+  .halftone-figure {
+    display: flex;
+    align-items: baseline;
+    gap: 1.2rem;
+    flex-wrap: wrap;
+    margin-bottom: 1.5rem;
+  }
+
+  .halftone-number {
+    font-family: var(--font-display);
+    font-size: clamp(4.5rem, 18vw, 12rem);
+    line-height: 0.85;
+    color: transparent;
+    background-image:
+      radial-gradient(circle at 50% 50%, var(--plum) 42%, transparent 43%);
+    background-size: 7px 7px;
+    background-clip: text;
+    -webkit-background-clip: text;
+  }
+
+  .halftone-label {
+    font-family: var(--font-utility);
+    font-size: 0.75rem;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--blue);
+    max-width: 8rem;
+  }
+
+  .btn {
+    font-family: var(--font-utility);
+    font-size: 0.85rem;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    background: var(--plum);
+    color: var(--paper);
+    border: none;
+    border-radius: 2px;
+    padding: 0.85rem 1.6rem;
+    cursor: pointer;
+    display: inline-block;
+    text-decoration: none;
+    margin-top: 1rem;
+  }
+
+  .btn:hover { background: var(--blue); }
+
+  /* ---- demo plate ---- */
+  .plate--demo { background: var(--paper); }
+
+  .demo-panel {
+    background: rgba(74, 43, 99, 0.05);
+    border: 2px solid var(--plum);
+    padding: 1.75rem;
+    max-width: 34rem;
+  }
+
+  .field { display: flex; flex-direction: column; gap: 0.4rem; margin-bottom: 1rem; }
+
+  .field label {
+    font-family: var(--font-utility);
+    font-size: 0.72rem;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--plum);
+  }
+
+  .field input {
+    font-family: var(--font-body);
+    font-size: 1rem;
+    padding: 0.65rem 0.75rem;
+    border: 2px solid var(--plum);
+    background: var(--paper);
+    color: var(--plum);
+    border-radius: 0;
+  }
+
+  .demo-error {
+    font-family: var(--font-body);
+    font-size: 0.85rem;
+    color: #A21B5E;
+    margin: 0 0 1rem;
+    min-height: 1.2em;
+  }
+
+  .result-plate {
+    margin-top: 1.25rem;
+    border-top: 2px dashed var(--plum);
+    padding-top: 1.25rem;
+  }
+
+  .result-plate:empty { display: none; }
+
+  .result-url {
+    font-family: var(--font-utility);
+    font-size: 1.1rem;
+    color: var(--plum);
+    background: var(--yellow);
+    display: inline-block;
+    padding: 0.5rem 0.7rem;
+    word-break: break-all;
+  }
+
+  .result-meta {
+    font-family: var(--font-utility);
+    font-size: 0.78rem;
+    color: var(--blue);
+    margin: 0.7rem 0 0;
+  }
+
+  .copy-btn {
+    font-family: var(--font-utility);
+    font-size: 0.72rem;
+    text-transform: uppercase;
+    background: transparent;
+    border: 2px solid var(--plum);
+    color: var(--plum);
+    padding: 0.4rem 0.8rem;
+    margin-left: 0.6rem;
+    cursor: pointer;
+  }
+
+  .copy-feedback {
+    font-family: var(--font-body);
+    font-size: 0.82rem;
+    margin: 0.6rem 0 0;
+    opacity: 0.75;
+  }
+
+  /* ---- afterlife plate ---- */
+  .example-table {
+    width: 100%;
+    max-width: 44rem;
+    border-collapse: collapse;
+    font-family: var(--font-utility);
+    font-size: 0.82rem;
+    margin-top: 1.5rem;
+  }
+
+  .example-table caption {
+    text-align: left;
+    font-size: 0.7rem;
+    color: var(--blue);
+    margin-bottom: 0.5rem;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+  }
+
+  .example-table th, .example-table td {
+    text-align: left;
+    padding: 0.55rem 0.7rem;
+    border-bottom: 1px solid rgba(74, 43, 99, 0.3);
+  }
+
+  .example-table th { color: var(--plum); font-weight: 500; }
+
+  .fact-note {
+    font-family: var(--font-body);
+    font-size: 0.92rem;
+    max-width: 34rem;
+    margin-top: 1.5rem;
+    line-height: 1.5;
+  }
+
+  /* ---- footer plate ---- */
+  .plate--footer {
+    background: var(--plum);
+    color: var(--paper);
+    border-bottom: none;
+  }
+
+  .plate--footer .misreg__base { color: var(--paper); }
+  .plate--footer .headline { font-size: clamp(2.2rem, 7vw, 4.5rem); }
+
+  .colophon {
+    font-family: var(--font-utility);
+    font-size: 0.78rem;
+    color: var(--yellow);
+    line-height: 1.7;
+    margin-top: 1.5rem;
+  }
+
+  @media (max-width: 400px) {
+    .plate { padding: 2.25rem 1rem; }
+    .demo-panel { padding: 1.25rem; }
+    .halftone-figure { gap: 0.7rem; }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    * { transition-duration: 0.01ms !important; animation-duration: 0.01ms !important; }
+    html { scroll-behavior: auto; }
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    html { scroll-behavior: smooth; }
+  }
+</style>
+</head>
+<body>
+
+<section class="plate plate--hero">
+  <div class="plate__inner">
+    <p class="utility-line">plancha.click — tirada nº 004</p>
+    <div class="halftone-figure">
+      <span class="halftone-number">1.248</span>
+      <span class="halftone-label">clicks acumulados (ejemplo)</span>
+    </div>
+    <h1 class="headline headline--tilt">
+      <span class="misreg">
+        <span class="misreg__layer misreg__layer--blue" aria-hidden="true">CADA CLIC<br>QUEDA GRABADO</span>
+        <span class="misreg__layer misreg__layer--pink" aria-hidden="true">CADA CLIC<br>QUEDA GRABADO</span>
+        <span class="misreg__base">CADA CLIC<br>QUEDA GRABADO</span>
+      </span>
+    </h1>
+    <p class="lede">Cada vez que alguien toca tu link, contamos el clic y anotamos la hora. No es una estimación de analytics: es un redirect real, contado en el momento que pasa.</p>
+    <a href="#demo" class="btn">imprimí el tuyo ↓</a>
+  </div>
+</section>
+
+<section class="plate plate--demo" id="demo">
+  <div class="plate__inner">
+    <p class="utility-line">plancha 02 / prueba de imprenta</p>
+    <h2 class="headline" style="font-size: clamp(2rem, 6vw, 3.8rem);">
+      <span class="misreg">
+        <span class="misreg__layer misreg__layer--blue" aria-hidden="true">PROBÁ LA MÁQUINA</span>
+        <span class="misreg__layer misreg__layer--pink" aria-hidden="true">PROBÁ LA MÁQUINA</span>
+        <span class="misreg__base">PROBÁ LA MÁQUINA</span>
+      </span>
+    </h2>
+    <p class="lede">Pegá una URL acá abajo. No se guarda en ningún lado — es una prueba de imprenta, no la tirada real.</p>
+
+    <form class="demo-panel" id="demo-form" novalidate>
+      <div class="field">
+        <label for="demo-url">tu url</label>
+        <input type="text" id="demo-url" placeholder="https://tu-link-larguisimo.com/una-pagina" required>
+      </div>
+      <div class="field">
+        <label for="demo-alias">alias opcional</label>
+        <input type="text" id="demo-alias" placeholder="mi-alias" autocomplete="off">
+      </div>
+      <p class="demo-error" id="demo-error" role="alert" aria-live="assertive"></p>
+      <button type="submit" class="btn">imprimir</button>
+      <div class="result-plate" id="demo-result" aria-live="polite"></div>
+    </form>
+  </div>
+</section>
+
+<section class="plate plate--afterlife">
+  <div class="plate__inner">
+    <p class="utility-line">plancha 03 / seguimiento</p>
+    <h2 class="headline">
+      <span class="misreg">
+        <span class="misreg__layer misreg__layer--blue" aria-hidden="true">LA VIDA DESPUÉS<br>DEL CLIC</span>
+        <span class="misreg__layer misreg__layer--pink" aria-hidden="true">LA VIDA DESPUÉS<br>DEL CLIC</span>
+        <span class="misreg__base">LA VIDA DESPUÉS<br>DEL CLIC</span>
+      </span>
+    </h2>
+    <table class="example-table">
+      <caption>tres links, ejemplo — no son datos en vivo</caption>
+      <thead>
+        <tr><th>código</th><th>click_count</th><th>last_clicked_at</th></tr>
+      </thead>
+      <tbody>
+        <tr><td>guia-deploy</td><td>412</td><td>hoy 09:14</td></tr>
+        <tr><td>b8k2n45</td><td>37</td><td>ayer 22:03</td></tr>
+        <tr><td>qp3rt29</td><td>0</td><td>nunca</td></tr>
+      </tbody>
+    </table>
+    <p class="fact-note">Cada hop por /r/:código suma uno a <code>click_count</code> y pisa <code>last_clicked_at</code> — en el momento, no en un batch de la madrugada. Los redirects son públicos, cualquiera puede tocar un link. Crear uno nuevo pide una API key: eso no lo abrimos al público.</p>
+  </div>
+</section>
+
+<section class="plate plate--footer">
+  <div class="plate__inner">
+    <h2 class="headline">
+      <span class="misreg">
+        <span class="misreg__layer misreg__layer--blue" aria-hidden="true">PLANCHA.CLICK</span>
+        <span class="misreg__layer misreg__layer--pink" aria-hidden="true">PLANCHA.CLICK</span>
+        <span class="misreg__base">PLANCHA.CLICK</span>
+      </span>
+    </h2>
+    <p class="lede" style="color: var(--paper);">Conseguí tu API key y arrancá a imprimir.</p>
+    <p class="colophon">
+      impreso con nuxt · sin tinta, sin prensa, sin límite de tirada<br>
+      redirect real en /r/:código · api-key en x-api-key o authorization
+    </p>
+  </div>
+</section>
+
+<script>
+(function () {
+  'use strict';
+
+  var ALPHABET = 'abcdefghijkmnpqrstuvwxyz23456789';
+  var HOST = 'plancha.click';
+  var reduceMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  function generateCode(length) {
+    length = length || 7;
+    var code = '';
+    for (var i = 0; i < length; i++) {
+      code += ALPHABET[Math.floor(Math.random() * ALPHABET.length)];
+    }
+    return code;
+  }
+
+  function isValidAlias(alias) {
+    return /^[a-z0-9-]{3,32}$/.test(alias);
+  }
+
+  var form = document.getElementById('demo-form');
+  var urlInput = document.getElementById('demo-url');
+  var aliasInput = document.getElementById('demo-alias');
+  var errorEl = document.getElementById('demo-error');
+  var resultEl = document.getElementById('demo-result');
+
+  function copyToClipboard(text, feedbackEl) {
+    function ok() { feedbackEl.textContent = 'Copiado.'; }
+    function fail() { feedbackEl.textContent = 'No se pudo copiar. Copialo a mano.'; }
+
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).then(ok, function () {
+        fallbackCopy(text, ok, fail);
+      });
+    } else {
+      fallbackCopy(text, ok, fail);
+    }
+  }
+
+  function fallbackCopy(text, ok, fail) {
+    try {
+      var ta = document.createElement('textarea');
+      ta.value = text;
+      ta.setAttribute('readonly', '');
+      ta.style.position = 'fixed';
+      ta.style.left = '-9999px';
+      document.body.appendChild(ta);
+      ta.select();
+      var success = document.execCommand('copy');
+      document.body.removeChild(ta);
+      success ? ok() : fail();
+    } catch (e) {
+      fail();
+    }
+  }
+
+  form.addEventListener('submit', function (event) {
+    event.preventDefault();
+    errorEl.textContent = '';
+
+    var url = urlInput.value.trim();
+    var alias = aliasInput.value.trim();
+
+    if (!url) {
+      errorEl.textContent = 'Pegá una URL primero, no hay nada para imprimir.';
+      return;
+    }
+
+    if (alias && !isValidAlias(alias)) {
+      errorEl.textContent = 'Ese alias no sirve. Usá entre 3 y 32 caracteres, solo minúsculas, números y guiones.';
+      return;
+    }
+
+    resultEl.innerHTML = '<p class="result-meta">entintando…</p>';
+
+    var delay = reduceMotion ? Math.random() * 80 : 400 + Math.random() * 500;
+
+    window.setTimeout(function () {
+      var code = generateCode(7);
+      var shortUrl = HOST + '/r/' + code;
+
+      resultEl.innerHTML =
+        '<span class="result-url">' + shortUrl + '</span>' +
+        '<button type="button" class="copy-btn" id="copy-btn">copiar</button>' +
+        '<p class="result-meta">click_count: 0 · last_clicked_at: nunca (recién nace)</p>' +
+        '<p class="copy-feedback" id="copy-feedback" aria-live="polite"></p>';
+
+      var copyBtn = document.getElementById('copy-btn');
+      var feedback = document.getElementById('copy-feedback');
+      copyBtn.addEventListener('click', function () {
+        copyToClipboard(shortUrl, feedback);
+      });
+    }, delay);
+  });
+})();
+</script>
+</body>
+</html>
