@@ -1,0 +1,56 @@
+schema: spec-driven
+
+context: |
+  Tech stack: Nuxt 4, Vue 3, TypeScript, Nitro server, better-sqlite3, zod
+  Architecture: Nuxt app/ (UI, composables) + server/ (Nitro API + MCP tools)
+  MCP: @nuxtjs/mcp-toolkit exposes short-link tools as an MCP server
+  Testing: no test runner configured (see testing capabilities)
+  Style: no linter/formatter configured; typecheck via `nuxi typecheck`
+
+strict_tdd: false
+
+testing:
+  test_runner: none
+  test_command: ""
+  coverage_command: ""
+  layers:
+    unit: false
+    integration: false
+    e2e: false
+  quality:
+    linter: none
+    type_checker: "pnpm typecheck (nuxi typecheck)"
+    formatter: none
+  notes: >
+    No test runner (vitest/jest/playwright/cypress) is installed and no
+    *.test.*/*.spec.* files exist. CI (.github/workflows/ci.yml) only runs
+    typecheck and build. Strict TDD is globally requested by the session but
+    cannot be enforced until a test runner is added — flag this to sdd-tasks
+    and sdd-apply so they do not assume a test command exists.
+
+rules:
+  proposal:
+    - Include rollback plan for risky changes
+    - Note when a change requires introducing a test runner before TDD can apply
+  specs:
+    - Use Given/When/Then for scenarios
+    - Use RFC 2119 keywords (MUST, SHALL, SHOULD, MAY)
+  design:
+    - Include sequence diagrams for complex flows (e.g. MCP tool <-> Nitro API <-> SQLite)
+    - Document architecture decisions with rationale
+  tasks:
+    - Group by phase, use hierarchical numbering
+    - Keep tasks completable in one session
+    - If Strict TDD is required for a change, add an explicit task to introduce a test runner first
+  apply:
+    guidelines:
+      - Follow existing code patterns (Nuxt app/ + server/ structure)
+      - Use zod for input validation consistent with existing server code
+    tdd: false           # No test runner present; set true once one is introduced
+    test_command: ""
+  verify:
+    test_command: ""
+    build_command: "pnpm build"
+    coverage_threshold: 0
+  archive:
+    - Warn before merging destructive deltas
