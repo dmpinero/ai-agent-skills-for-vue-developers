@@ -1,0 +1,627 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<title>Placa — grabá tu link</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Nombrá tu link como se graba una placa. Alias propio, redirect real, clics contados.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Unbounded:wght@400;600;800&family=Figtree:wght@400;500;700&family=Spline+Sans+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --concrete:#B8B5AE;
+    --aggregate:#8A877F;
+    --cobalt:#1B4FD8;
+    --yellow:#F2C500;
+    --bronze:#3A3128;
+    --font-display:'Unbounded','Arial Black','Helvetica Neue',sans-serif;
+    --font-body:'Figtree','Helvetica Neue',Arial,sans-serif;
+    --font-mono:'Spline Sans Mono','Consolas','Menlo',monospace;
+    --bays:5;
+  }
+
+  *,*::before,*::after{ box-sizing:border-box; }
+  html{ scroll-behavior:auto; }
+  body{
+    margin:0;
+    background:var(--aggregate);
+    color:var(--bronze);
+    font-family:var(--font-body);
+    font-size:16px;
+    line-height:1.5;
+    -webkit-font-smoothing:antialiased;
+  }
+  h1,h2{ font-family:var(--font-display); margin:0 0 .5em; line-height:1.05; letter-spacing:-0.01em; }
+  p{ margin:0 0 1em; }
+  .mono{ font-family:var(--font-mono); }
+  a{ color:var(--cobalt); }
+
+  :focus-visible{
+    outline:3px solid var(--cobalt);
+    outline-offset:3px;
+    box-shadow:0 0 0 6px var(--yellow);
+    border-radius:2px;
+  }
+
+  .skip-link{
+    position:absolute; left:-999px; top:0;
+    background:var(--yellow); color:var(--bronze); padding:.75em 1em;
+    font-family:var(--font-mono); z-index:200;
+  }
+  .skip-link:focus{ left:1rem; top:1rem; }
+
+  /* ---------- topbar ---------- */
+  .topbar{
+    position:fixed; inset:0 0 auto 0; z-index:100;
+    display:flex; align-items:center; justify-content:space-between;
+    padding:.9rem 1.25rem;
+    background:linear-gradient(to bottom, rgba(58,49,40,.92), rgba(58,49,40,0));
+    pointer-events:none;
+  }
+  .topbar > *{ pointer-events:auto; }
+  .wordmark{
+    font-family:var(--font-display); font-weight:800; font-size:1.1rem;
+    color:var(--concrete); letter-spacing:.06em;
+  }
+  .wordmark-caption{
+    display:block; font-family:var(--font-mono); font-size:.62rem; letter-spacing:.14em;
+    color:var(--concrete); opacity:.7; margin-top:.15rem;
+  }
+  .baynav{ display:flex; align-items:center; gap:.9rem; }
+  .dotrail{ list-style:none; display:flex; gap:.55rem; margin:0; padding:0; }
+  .dotrail a{
+    display:flex; align-items:center; justify-content:center;
+    width:1.9rem; height:1.9rem; border-radius:2px;
+    background:rgba(184,181,174,.25); color:var(--concrete);
+    font-family:var(--font-mono); font-size:.65rem; text-decoration:none;
+    border:1px solid rgba(184,181,174,.4);
+  }
+  .dotrail a[aria-current="true"]{ background:var(--cobalt); color:var(--concrete); border-color:var(--cobalt); }
+  .baycounter{
+    font-family:var(--font-mono); font-size:.7rem; color:var(--concrete); opacity:.85;
+    border-left:1px solid rgba(184,181,174,.4); padding-left:.75rem;
+  }
+
+  /* ---------- corridor mechanics (horizontal mode = default desktop) ---------- */
+  .corridor-scroller{ position:relative; height:calc(var(--bays) * 100vh); }
+  .corridor-viewport{ position:sticky; top:0; height:100vh; overflow:hidden; }
+  .corridor-track{ display:flex; height:100vh; will-change:transform; }
+  .bay{
+    flex:0 0 100vw; width:100vw; height:100vh;
+    overflow-y:auto;
+    padding:6.5rem clamp(1.25rem,5vw,4.5rem) 3rem;
+    display:flex; flex-direction:column; justify-content:center;
+    border-right:8px solid transparent;
+    border-image:repeating-linear-gradient(45deg,var(--yellow) 0 10px,var(--bronze) 10px 20px) 8;
+  }
+  .bay:last-child{ border-right:none; border-image:none; }
+  .bay--02, .bay--04{ background:var(--concrete); }
+
+  .eyebrow{
+    font-family:var(--font-mono); font-size:.72rem; letter-spacing:.18em;
+    color:var(--cobalt); margin-bottom:1rem; font-weight:600;
+  }
+  .bay--02 .eyebrow, .bay--04 .eyebrow{ color:var(--bronze); opacity:.7; }
+  h1{ font-size:clamp(2.1rem,3.2vw + 1.4rem,4.4rem); max-width:14ch; }
+  h2{ font-size:clamp(1.6rem,2vw + 1.1rem,2.8rem); max-width:16ch; }
+  .lede{ max-width:52ch; font-size:1.05rem; }
+  .bay-body{ max-width:60ch; }
+
+  /* ---------- bay 1: nameplate signature ---------- */
+  .hero-grid{ display:grid; grid-template-columns:minmax(0,1.05fr) minmax(0,1fr); gap:3rem; align-items:start; margin-top:1.25rem; }
+
+  .plate-wrap{
+    background:var(--bronze); border-radius:6px; padding:2rem 1.75rem;
+    position:relative; overflow:hidden;
+    box-shadow:inset 0 2px 0 rgba(255,255,255,.08), inset 0 -6px 14px rgba(0,0,0,.45), 0 10px 26px rgba(0,0,0,.28);
+  }
+  .plate-wrap::before{
+    content:""; position:absolute; inset:0; border-radius:6px;
+    box-shadow:inset 0 0 0 2px rgba(184,181,174,.15);
+    pointer-events:none;
+  }
+  .plate-chamfer{
+    position:absolute; inset:8px; border-radius:3px;
+    border:1px solid rgba(184,181,174,.18);
+    pointer-events:none;
+  }
+  .plate-label{ font-family:var(--font-mono); font-size:.68rem; letter-spacing:.16em; color:var(--aggregate); margin-bottom:.9rem; }
+  .plate-text{
+    font-family:var(--font-mono); font-size:clamp(1.15rem,1vw + 1rem,1.6rem);
+    color:var(--concrete); word-break:break-all; min-height:2.4em;
+    text-shadow:0 2px 0 rgba(0,0,0,.55), 0 -1px 0 rgba(255,255,255,.1);
+    position:relative;
+  }
+  .plate-text .placeholder-alias{ opacity:.35; }
+  .plate-text .err-alias{ color:var(--yellow); text-shadow:none; }
+  .dust{
+    position:absolute; width:3px; height:3px; background:var(--aggregate);
+    border-radius:1px; opacity:.9; pointer-events:none;
+    animation:dustfall .5s ease-out forwards;
+  }
+  @keyframes dustfall{
+    0%{ transform:translateY(0) scale(1); opacity:.9; }
+    100%{ transform:translateY(10px) scale(.4); opacity:0; }
+  }
+
+  .nameplate-form{ display:flex; flex-direction:column; gap:1.1rem; margin-top:1.5rem; max-width:34rem; }
+  .field label{
+    display:block; font-family:var(--font-mono); font-size:.7rem; letter-spacing:.1em;
+    color:var(--bronze); margin-bottom:.4rem; opacity:.85;
+  }
+  .field input{
+    width:100%; padding:.75rem .85rem; border:2px solid var(--bronze);
+    background:var(--concrete); color:var(--bronze); font-family:var(--font-mono);
+    font-size:.95rem; border-radius:2px;
+  }
+  .field input::placeholder{ color:var(--bronze); opacity:.45; }
+  .field-hint{ font-family:var(--font-mono); font-size:.72rem; opacity:.7; margin-top:.35rem; }
+  .field-error{
+    font-family:var(--font-mono); font-size:.75rem; color:var(--bronze); background:var(--yellow);
+    padding:.5rem .65rem; margin-top:.4rem; border-radius:2px; display:none;
+  }
+  .field-error.show{ display:block; }
+
+  .mill-btn{
+    align-self:flex-start; background:var(--cobalt); color:var(--concrete); border:none;
+    font-family:var(--font-mono); font-size:.85rem; letter-spacing:.08em; font-weight:600;
+    padding:.85rem 1.6rem; border-radius:2px; cursor:pointer;
+  }
+  .mill-btn:disabled{ opacity:.6; cursor:progress; }
+  .mill-btn:hover:not(:disabled){ background:#1642B8; }
+
+  .result-panel{ display:none; margin-top:1.25rem; }
+  .result-panel.show{ display:block; }
+  .result-row{ display:flex; align-items:center; gap:.75rem; flex-wrap:wrap; margin-top:1rem; }
+  .copy-btn{
+    background:transparent; border:2px solid var(--bronze); color:var(--bronze);
+    font-family:var(--font-mono); font-size:.78rem; padding:.5rem 1rem; border-radius:2px; cursor:pointer;
+  }
+  .copy-btn:hover{ background:var(--bronze); color:var(--concrete); }
+  .reset-link{
+    background:none; border:none; color:var(--cobalt); font-family:var(--font-mono);
+    font-size:.78rem; text-decoration:underline; cursor:pointer; padding:0;
+  }
+  .copy-feedback{ font-family:var(--font-mono); font-size:.75rem; opacity:0; transition:opacity .2s; }
+  .copy-feedback.show{ opacity:1; }
+  .disclaimer{ font-family:var(--font-mono); font-size:.7rem; opacity:.65; margin-top:1.1rem; max-width:36rem; }
+
+  /* ---------- bay 2: spec plate ---------- */
+  .spec-plate{
+    background:var(--bronze); color:var(--concrete); font-family:var(--font-mono);
+    font-size:.82rem; line-height:1.7; padding:1.5rem 1.6rem; border-radius:4px;
+    margin:1.5rem 0; max-width:38rem; overflow-x:auto; white-space:pre;
+  }
+  .footnote{ font-family:var(--font-mono); font-size:.75rem; opacity:.65; max-width:44rem; }
+
+  /* ---------- bay 3: directory ---------- */
+  .directory{ list-style:none; margin:1.5rem 0 0; padding:0; max-width:42rem; border-top:2px solid var(--bronze); }
+  .directory li{
+    display:flex; gap:1rem; padding:.9rem 0; border-bottom:1px solid rgba(58,49,40,.35);
+    align-items:baseline;
+  }
+  .directory strong{ font-family:var(--font-mono); font-size:.85rem; color:var(--cobalt); min-width:6.5rem; }
+  .directory span{ font-size:.92rem; }
+
+  /* ---------- bay 4: table ---------- */
+  .example-badge{
+    display:inline-block; background:var(--yellow); color:var(--bronze); font-family:var(--font-mono);
+    font-weight:600; font-size:.68rem; letter-spacing:.1em; padding:.3rem .6rem; border-radius:2px;
+    margin-bottom:1rem;
+  }
+  .table-wrap{ overflow-x:auto; max-width:52rem; }
+  table{ border-collapse:collapse; width:100%; min-width:36rem; font-size:.85rem; }
+  th,td{ text-align:left; padding:.65rem .8rem; border-bottom:1px solid rgba(58,49,40,.3); }
+  th{ font-family:var(--font-mono); font-size:.7rem; letter-spacing:.08em; opacity:.7; }
+  td.mono-cell{ font-family:var(--font-mono); }
+  tr.retired td{ opacity:.55; font-style:italic; }
+
+  /* ---------- bay 5 ---------- */
+  .cta-link{
+    display:inline-block; margin-top:1.5rem; font-family:var(--font-mono); font-size:.9rem;
+    color:var(--concrete); background:var(--cobalt); padding:.85rem 1.5rem; border-radius:2px; text-decoration:none;
+  }
+  .cta-link:hover{ background:#1642B8; }
+
+  /* ---------- responsive < 900px: stack hero grid ---------- */
+  @media (max-width:900px){
+    .hero-grid{ grid-template-columns:1fr; gap:2rem; }
+  }
+
+  /* ---------- MANDATORY vertical fallback: <768px OR reduced motion ---------- */
+  @media (max-width:767px), (prefers-reduced-motion: reduce){
+    .corridor-scroller{ height:auto; }
+    .corridor-viewport{ position:static; height:auto; overflow:visible; }
+    .corridor-track{ display:block; height:auto; transform:none !important; }
+    .bay{
+      width:auto; height:auto; overflow-y:visible; min-height:auto;
+      padding:5.5rem 1.25rem 3rem; display:block;
+      border-right:none; border-image:none;
+      border-top:8px solid transparent;
+      border-image:repeating-linear-gradient(45deg,var(--yellow) 0 10px,var(--bronze) 10px 20px) 8;
+    }
+    .bay:first-child{ border-top:none; border-image:none; }
+    .topbar{ position:sticky; }
+    .baynav{ display:none; }
+  }
+
+  @media (prefers-reduced-motion: reduce){
+    *{ animation-duration:.001ms !important; animation-iteration-count:1 !important; transition-duration:.001ms !important; }
+  }
+
+  @media (max-width:420px){
+    .directory strong{ min-width:5.2rem; font-size:.75rem; }
+  }
+</style>
+</head>
+<body>
+<a class="skip-link" href="#bay-1">Saltar al contenido</a>
+
+<header class="topbar">
+  <div>
+    <span class="wordmark">PLACA</span>
+    <span class="wordmark-caption">corredor de señalética</span>
+  </div>
+  <nav class="baynav" aria-label="Bahías del corredor">
+    <ol class="dotrail" id="dotrail">
+      <li><a href="#bay-1" data-bay-link="1" aria-current="true">01</a></li>
+      <li><a href="#bay-2" data-bay-link="2">02</a></li>
+      <li><a href="#bay-3" data-bay-link="3">03</a></li>
+      <li><a href="#bay-4" data-bay-link="4">04</a></li>
+      <li><a href="#bay-5" data-bay-link="5">05</a></li>
+    </ol>
+    <span class="baycounter mono" id="baycounter">01 / 05</span>
+  </nav>
+</header>
+
+<main class="corridor-scroller" id="scroller">
+  <div class="corridor-viewport">
+    <div class="corridor-track" id="track">
+
+      <!-- BAY 01 — NAMEPLATE SIGNATURE -->
+      <section class="bay bay--01" id="bay-1" aria-labelledby="bay-1-title">
+        <p class="eyebrow">BAHÍA 01 · GRABADO</p>
+        <div class="hero-grid">
+          <div>
+            <h1 id="bay-1-title">Ponele nombre.<br>Quedá grabado.</h1>
+            <p class="lede">Elegís el alias vos, o dejamos que el sistema lo grabe. El link redirige de verdad: código 302, clics contados, sin relleno.</p>
+
+            <div class="nameplate-form">
+              <div class="field">
+                <label for="destino-input">Destino</label>
+                <input type="text" id="destino-input" placeholder="https://tu-sitio.com/pagina-que-nadie-recuerda" autocomplete="off">
+                <div class="field-error mono" id="destino-error"></div>
+              </div>
+              <div class="field">
+                <label for="alias-input">Alias (opcional)</label>
+                <input type="text" id="alias-input" placeholder="mi-obra" autocomplete="off" maxlength="32">
+                <p class="field-hint">3 a 32 caracteres. Minúsculas, números y guiones. Vacío, lo grabamos nosotros.</p>
+                <div class="field-error mono" id="alias-error"></div>
+              </div>
+              <button type="button" class="mill-btn" id="mill-btn">Grabar placa</button>
+            </div>
+
+            <p class="disclaimer">Grabado en tu navegador, nomás. Ninguna placa sale de acá — no hay red de por medio.</p>
+          </div>
+
+          <div>
+            <div class="plate-wrap">
+              <div class="plate-chamfer" aria-hidden="true"></div>
+              <p class="plate-label mono">PLACA.AR/R/</p>
+              <p class="plate-text mono" id="plate-text" aria-live="polite">
+                <span class="placeholder-alias" id="plate-placeholder">— tu alias —</span>
+              </p>
+            </div>
+            <div class="result-panel" id="result-panel">
+              <div class="result-row">
+                <button type="button" class="copy-btn mono" id="copy-btn">Copiar</button>
+                <button type="button" class="reset-link mono" id="reset-btn">Grabar otra</button>
+                <span class="copy-feedback mono" id="copy-feedback" role="status"></span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- BAY 02 — SPEC / REAL API PROOF -->
+      <section class="bay bay--02" id="bay-2" aria-labelledby="bay-2-title">
+        <p class="eyebrow">BAHÍA 02 · ESPECIFICACIÓN</p>
+        <h2 id="bay-2-title">No es maqueta. Es una API que responde.</h2>
+        <p class="bay-body">Grabar una placa de verdad pasa por acá: un POST autenticado a <span class="mono">/api/short-links</span>, con tu clave en el header <span class="mono">x-api-key</span> o como <span class="mono">Authorization: Bearer</span>. Cada visita a <span class="mono">/r/:codigo</span> sale por un 302 real, suma un clic y anota cuándo fue la última vez.</p>
+        <pre class="spec-plate mono" aria-hidden="true">POST /api/short-links
+x-api-key: ••••••••••
+
+{ "originalUrl": "https://...", "code": "mi-obra" }
+
+→ 302  placa.ar/r/mi-obra</pre>
+        <p class="footnote">Sin clave no se graba nada. No hay alta pública ni límite de intentos inventado: esto es para quien ya tiene acceso.</p>
+      </section>
+
+      <!-- BAY 03 — MCP DIRECTORY -->
+      <section class="bay bay--03" id="bay-3" aria-labelledby="bay-3-title">
+        <p class="eyebrow">BAHÍA 03 · DIRECTORIO</p>
+        <h2 id="bay-3-title">Tu agente también graba placas.</h2>
+        <p class="bay-body">Un servidor MCP en vivo pone cinco herramientas a mano de Claude, Cursor o el cliente que uses, para armar y ordenar placas sin salir de la conversación.</p>
+        <ul class="directory">
+          <li><strong>CREAR</strong><span>da de alta una placa nueva</span></li>
+          <li><strong>VER</strong><span>muestra el detalle de una placa</span></li>
+          <li><strong>LISTAR</strong><span>junta todas las que grabaste</span></li>
+          <li><strong>ACTUALIZAR</strong><span>cambia destino o alias sin perder el historial</span></li>
+          <li><strong>BORRAR</strong><span>retira una placa — queda marcada, no desaparece</span></li>
+        </ul>
+      </section>
+
+      <!-- BAY 04 — CRUD LIFECYCLE -->
+      <section class="bay bay--04" id="bay-4" aria-labelledby="bay-4-title">
+        <p class="eyebrow">BAHÍA 04 · REGISTRO</p>
+        <h2 id="bay-4-title">Cada placa vive, se edita y se retira.</h2>
+        <p class="bay-body">Listá lo que grabaste, cambiá el destino cuando hace falta, o retirá la que ya no sirve. Nada se borra de un tirón: queda marcada.</p>
+        <span class="example-badge">EJEMPLO</span>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr><th>Alias</th><th>Destino</th><th>Clics</th><th>Último clic</th></tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td class="mono-cell">mi-obra</td>
+                <td class="mono-cell">tienda.example.com/oferta-final</td>
+                <td>812</td>
+                <td>hace 2 días</td>
+              </tr>
+              <tr>
+                <td class="mono-cell">lanzamiento-2025</td>
+                <td class="mono-cell">evento.example.com/inscripcion</td>
+                <td>3</td>
+                <td>hace 6 horas</td>
+              </tr>
+              <tr class="retired">
+                <td class="mono-cell">archivo-viejo</td>
+                <td class="mono-cell">—</td>
+                <td>0</td>
+                <td>retirada</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <p class="footnote">Cifras de ejemplo. Ninguna placa real vive en esta página.</p>
+      </section>
+
+      <!-- BAY 05 — CLOSE -->
+      <section class="bay bay--05" id="bay-5" aria-labelledby="bay-5-title">
+        <p class="eyebrow">BAHÍA 05 · SALIDA</p>
+        <h2 id="bay-5-title">La placa la grabás vos.</h2>
+        <p class="bay-body">Nada de plantillas ni nombres al azar si no querés. Volvé a la bahía 01 y grabá la tuya — con tu alias, en el momento.</p>
+        <a class="cta-link mono" href="#bay-1" data-bay-link="1">Volver a bahía 01 →</a>
+      </section>
+
+    </div>
+  </div>
+</main>
+
+<script>
+(function(){
+  "use strict";
+
+  var BAYS = 5;
+  var ALPHABET = 'abcdefghijkmnpqrstuvwxyz23456789';
+  var scroller = document.getElementById('scroller');
+  var track = document.getElementById('track');
+  var dotrail = document.getElementById('dotrail');
+  var baycounter = document.getElementById('baycounter');
+  var bayEls = Array.prototype.slice.call(document.querySelectorAll('.bay'));
+
+  function prefersReducedMotion(){
+    return window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  }
+  function inFallback(){
+    return window.matchMedia('(max-width: 767px)').matches || prefersReducedMotion();
+  }
+
+  /* ---------- corridor scroll -> horizontal translate ---------- */
+  function onScroll(){
+    if (inFallback()){
+      track.style.transform = '';
+      updateActiveBayFallback();
+      return;
+    }
+    var total = scroller.offsetHeight - window.innerHeight;
+    var progress = total > 0 ? Math.min(1, Math.max(0, -scroller.getBoundingClientRect().top / total)) : 0;
+    var maxTranslate = (BAYS - 1) * window.innerWidth;
+    track.style.transform = 'translateX(-' + (progress * maxTranslate) + 'px)';
+    updateActiveBayIndex(Math.round(progress * (BAYS - 1)));
+  }
+
+  function updateActiveBayFallback(){
+    var viewportCenter = window.innerHeight * 0.4;
+    var closestIdx = 0;
+    var closestDist = Infinity;
+    bayEls.forEach(function(el, idx){
+      var rect = el.getBoundingClientRect();
+      var dist = Math.abs(rect.top - 0) + (rect.top > viewportCenter ? rect.top : 0);
+      if (rect.top <= viewportCenter && Math.abs(rect.top) < closestDist){
+        closestDist = Math.abs(rect.top);
+        closestIdx = idx;
+      }
+    });
+    updateActiveBayIndex(closestIdx);
+  }
+
+  function updateActiveBayIndex(idx){
+    idx = Math.max(0, Math.min(BAYS - 1, idx));
+    var links = dotrail.querySelectorAll('[data-bay-link]');
+    links.forEach(function(link, i){
+      if (i === idx){ link.setAttribute('aria-current', 'true'); }
+      else { link.removeAttribute('aria-current'); }
+    });
+    baycounter.textContent = ('0' + (idx + 1)).slice(-2) + ' / 0' + BAYS;
+  }
+
+  window.addEventListener('scroll', onScroll, { passive: true });
+  window.addEventListener('resize', onScroll);
+  onScroll();
+
+  /* ---------- dotrail / CTA navigation ---------- */
+  document.addEventListener('click', function(e){
+    var link = e.target.closest ? e.target.closest('[data-bay-link]') : null;
+    if (!link) return;
+    if (inFallback()) return; /* let native anchor jump handle it */
+    e.preventDefault();
+    var idx = parseInt(link.getAttribute('data-bay-link'), 10) - 1;
+    var total = scroller.offsetHeight - window.innerHeight;
+    var target = total > 0 ? (idx / (BAYS - 1)) * total : 0;
+    window.scrollTo({ top: target, behavior: 'auto' });
+  });
+
+  /* ---------- nameplate: live engraving preview ---------- */
+  var aliasInput = document.getElementById('alias-input');
+  var destinoInput = document.getElementById('destino-input');
+  var plateText = document.getElementById('plate-text');
+  var plateWrap = document.querySelector('.plate-wrap');
+  var millBtn = document.getElementById('mill-btn');
+  var resultPanel = document.getElementById('result-panel');
+  var copyBtn = document.getElementById('copy-btn');
+  var resetBtn = document.getElementById('reset-btn');
+  var copyFeedback = document.getElementById('copy-feedback');
+  var destinoError = document.getElementById('destino-error');
+  var aliasError = document.getElementById('alias-error');
+
+  var currentResultCode = '';
+
+  function renderPlacePreview(){
+    var v = aliasInput.value.trim().toLowerCase();
+    if (!v){
+      plateText.innerHTML = '<span class="placeholder-alias">— tu alias —</span>';
+      return;
+    }
+    plateText.textContent = v;
+    spawnDust();
+  }
+
+  function spawnDust(){
+    if (prefersReducedMotion()) return;
+    var dot = document.createElement('span');
+    dot.className = 'dust';
+    dot.style.left = (78 + Math.random() * 14) + '%';
+    dot.style.top = (30 + Math.random() * 30) + '%';
+    plateWrap.appendChild(dot);
+    window.setTimeout(function(){ if (dot.parentNode) dot.parentNode.removeChild(dot); }, 520);
+  }
+
+  aliasInput.addEventListener('input', function(){
+    clearErrors();
+    renderPlacePreview();
+  });
+
+  function clearErrors(){
+    destinoError.classList.remove('show');
+    destinoError.textContent = '';
+    aliasError.classList.remove('show');
+    aliasError.textContent = '';
+  }
+
+  function showError(field, message){
+    var el = field === 'alias' ? aliasError : destinoError;
+    el.textContent = message;
+    el.classList.add('show');
+  }
+
+  function validAlias(v){
+    return /^[a-z0-9-]{3,32}$/.test(v);
+  }
+
+  function randomCode(){
+    var code = '';
+    for (var i = 0; i < 7; i++){
+      code += ALPHABET[Math.floor(Math.random() * ALPHABET.length)];
+    }
+    return code;
+  }
+
+  function setPending(pending){
+    millBtn.disabled = pending;
+    millBtn.textContent = pending ? 'Grabando…' : 'Grabar placa';
+  }
+
+  function onMillClick(){
+    if (millBtn.disabled) return;
+    clearErrors();
+    resultPanel.classList.remove('show');
+    copyFeedback.classList.remove('show');
+
+    var destino = destinoInput.value.trim();
+    var aliasRaw = aliasInput.value.trim().toLowerCase();
+
+    if (!destino){
+      showError('destino', 'Falta el destino. Sin eso no hay nada que grabar.');
+      return;
+    }
+    if (aliasRaw && !validAlias(aliasRaw)){
+      showError('alias', 'Esa placa no graba así. Usá entre 3 y 32 caracteres: minúsculas, números y guiones.');
+      return;
+    }
+
+    setPending(true);
+    var reduced = prefersReducedMotion();
+    var delay = reduced ? (20 + Math.floor(Math.random() * 60)) : (400 + Math.floor(Math.random() * 500));
+
+    window.setTimeout(function(){
+      var code = aliasRaw || randomCode();
+      currentResultCode = code;
+      plateText.textContent = code;
+      resultPanel.classList.add('show');
+      setPending(false);
+    }, delay);
+  }
+
+  millBtn.addEventListener('click', onMillClick);
+
+  resetBtn.addEventListener('click', function(){
+    aliasInput.value = '';
+    destinoInput.value = '';
+    clearErrors();
+    resultPanel.classList.remove('show');
+    copyFeedback.classList.remove('show');
+    renderPlacePreview();
+    aliasInput.focus();
+  });
+
+  copyBtn.addEventListener('click', function(){
+    var text = 'placa.ar/r/' + currentResultCode;
+    function ok(){ showCopyFeedback('Copiado.'); }
+    function fail(){ showCopyFeedback('No se pudo copiar. Seleccioná el texto a mano.'); }
+
+    if (navigator.clipboard && navigator.clipboard.writeText){
+      navigator.clipboard.writeText(text).then(ok, function(){ fallbackCopy(text, ok, fail); });
+    } else {
+      fallbackCopy(text, ok, fail);
+    }
+  });
+
+  function fallbackCopy(text, ok, fail){
+    try {
+      var ta = document.createElement('textarea');
+      ta.value = text;
+      ta.setAttribute('readonly', '');
+      ta.style.position = 'fixed';
+      ta.style.opacity = '0';
+      document.body.appendChild(ta);
+      ta.select();
+      var success = document.execCommand('copy');
+      document.body.removeChild(ta);
+      if (success) ok(); else fail();
+    } catch (e){
+      fail();
+    }
+  }
+
+  function showCopyFeedback(msg){
+    copyFeedback.textContent = msg;
+    copyFeedback.classList.add('show');
+  }
+
+})();
+</script>
+</body>
+</html>
