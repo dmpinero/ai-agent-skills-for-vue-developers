@@ -1,0 +1,580 @@
+<!DOCTYPE html>
+<html lang="es-AR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>vos.link — cortá enlaces sin salir del editor</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght,SOFT,WONK@9..144,300..700,0..100,0..1&family=Work+Sans:wght@400;500;600&family=Martian+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --indigo: #1A1033;
+    --violet: #2A1B54;
+    --lilac: #B49CFF;
+    --coral: #FF8A7A;
+    --sulfur: #F5D547;
+    --paper-ink: #F4F0FA;
+
+    --font-display: 'Fraunces', Georgia, 'Times New Roman', serif;
+    --font-body: 'Work Sans', 'Segoe UI', Helvetica, Arial, sans-serif;
+    --font-utility: 'Martian Mono', ui-monospace, 'Courier New', monospace;
+  }
+
+  * { box-sizing: border-box; }
+
+  html { background: var(--indigo); }
+
+  body {
+    margin: 0;
+    background: var(--indigo);
+    color: var(--paper-ink);
+    font-family: var(--font-body);
+    line-height: 1.55;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  a { color: var(--lilac); }
+
+  ::selection { background: var(--sulfur); color: var(--indigo); }
+
+  :focus-visible {
+    outline: 3px solid var(--sulfur);
+    outline-offset: 3px;
+    border-radius: 4px;
+  }
+
+  .thread {
+    max-width: 42rem;
+    margin: 0 auto;
+    padding: 3.5rem 1.25rem 6rem;
+  }
+
+  .masthead {
+    font-family: var(--font-utility);
+    font-size: 0.7rem;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--lilac);
+    opacity: 0.75;
+    margin-bottom: 2.5rem;
+  }
+
+  .masthead strong { color: var(--sulfur); font-weight: 500; }
+
+  .turn {
+    display: flex;
+    flex-direction: column;
+    margin-block: 2rem;
+    max-width: 100%;
+  }
+
+  .turn--agent { align-items: flex-start; }
+  .turn--human { align-items: flex-end; }
+
+  .who {
+    font-family: var(--font-utility);
+    font-size: 0.68rem;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    opacity: 0.6;
+    margin-bottom: 0.4rem;
+    padding-inline: 0.15rem;
+  }
+
+  .bubble {
+    max-width: 88%;
+    padding: 1rem 1.25rem;
+    border-radius: 4px 16px 16px 16px;
+    font-family: var(--font-body);
+    font-size: 1.02rem;
+  }
+
+  .turn--agent .bubble {
+    background: var(--violet);
+    border-left: 3px solid var(--lilac);
+    color: var(--paper-ink);
+  }
+
+  .turn--human .bubble {
+    max-width: 78%;
+    background: transparent;
+    border: 1.5px solid var(--coral);
+    color: var(--coral);
+    border-radius: 16px 4px 16px 16px;
+  }
+
+  .turn--eyebrow .bubble {
+    font-family: var(--font-display);
+    font-variation-settings: 'SOFT' 60, 'WONK' 1;
+    font-weight: 500;
+    font-size: 1.4rem;
+    line-height: 1.3;
+  }
+
+  /* tool-call signature block */
+  .toolcall {
+    max-width: 92%;
+    border: 1px solid rgba(180, 156, 255, 0.45);
+    background: rgba(180, 156, 255, 0.06);
+    border-radius: 10px;
+    padding: 1rem 1.1rem;
+    font-family: var(--font-utility);
+    font-size: 0.86rem;
+  }
+
+  .toolcall__head {
+    color: var(--sulfur);
+    font-weight: 500;
+    margin: 0 0 0.6rem;
+    letter-spacing: 0.02em;
+  }
+
+  .toolcall__code {
+    margin: 0;
+    white-space: pre-wrap;
+    word-break: break-word;
+    color: var(--lilac);
+    min-height: 1.3em;
+  }
+
+  .toolcall__code .caret {
+    display: inline-block;
+    width: 0.5em;
+    background: var(--lilac);
+    margin-left: 1px;
+    animation: blink 1s steps(1) infinite;
+  }
+
+  @keyframes blink { 50% { opacity: 0; } }
+
+  .toolcall__result {
+    margin: 0.7rem 0 0;
+    padding-top: 0.6rem;
+    border-top: 1px dashed rgba(255, 138, 122, 0.4);
+    color: var(--coral);
+  }
+
+  .toolcall__note {
+    margin: 0.5rem 0 0;
+    color: var(--paper-ink);
+    opacity: 0.55;
+    font-family: var(--font-body);
+    font-size: 0.78rem;
+  }
+
+  .agent-followup {
+    margin-top: 0.6rem;
+    max-width: 88%;
+    font-size: 0.95rem;
+    opacity: 0.9;
+  }
+
+  /* live demo form, styled as a human turn */
+  .demo-form {
+    max-width: 92%;
+    width: 100%;
+    background: transparent;
+    border: 1.5px solid var(--coral);
+    border-radius: 16px 4px 16px 16px;
+    padding: 1.1rem 1.25rem;
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+  }
+
+  .demo-form label {
+    font-family: var(--font-utility);
+    font-size: 0.7rem;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--coral);
+    display: flex;
+    flex-direction: column;
+    gap: 0.35rem;
+  }
+
+  .demo-form input {
+    font-family: var(--font-body);
+    font-size: 1rem;
+    padding: 0.6rem 0.7rem;
+    border-radius: 6px;
+    border: 1px solid rgba(244, 240, 250, 0.25);
+    background: var(--indigo);
+    color: var(--paper-ink);
+  }
+
+  .demo-form input:invalid { box-shadow: none; }
+
+  .demo-form button {
+    align-self: flex-end;
+    font-family: var(--font-utility);
+    font-size: 0.85rem;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    background: var(--coral);
+    color: var(--indigo);
+    border: none;
+    border-radius: 999px;
+    padding: 0.65rem 1.4rem;
+    cursor: pointer;
+  }
+
+  .demo-form button:hover { background: var(--sulfur); }
+
+  .demo-error {
+    font-family: var(--font-body);
+    font-size: 0.85rem;
+    color: var(--coral);
+    margin: 0;
+  }
+
+  .demo-result-slot:empty { display: none; }
+
+  .result-block {
+    max-width: 92%;
+  }
+
+  .result-code {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.6rem;
+    font-family: var(--font-utility);
+    font-size: 0.95rem;
+    color: var(--sulfur);
+    background: rgba(245, 213, 71, 0.08);
+    border: 1px solid rgba(245, 213, 71, 0.4);
+    border-radius: 8px;
+    padding: 0.55rem 0.8rem;
+    margin: 0.5rem 0;
+    flex-wrap: wrap;
+  }
+
+  .copy-btn {
+    font-family: var(--font-utility);
+    font-size: 0.72rem;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    background: transparent;
+    color: var(--sulfur);
+    border: 1px solid var(--sulfur);
+    border-radius: 999px;
+    padding: 0.25rem 0.7rem;
+    cursor: pointer;
+  }
+
+  .copy-feedback {
+    font-family: var(--font-body);
+    font-size: 0.78rem;
+    opacity: 0.7;
+    margin: 0;
+  }
+
+  .footer-turn {
+    margin-top: 3.5rem;
+    padding-top: 1.5rem;
+    border-top: 1px solid rgba(180, 156, 255, 0.2);
+  }
+
+  .footer-turn p { max-width: 90%; }
+
+  .footer-note {
+    font-family: var(--font-utility);
+    font-size: 0.72rem;
+    opacity: 0.55;
+    max-width: 100%;
+  }
+
+  @media (max-width: 400px) {
+    .thread { padding: 2.25rem 0.9rem 4rem; }
+    .bubble, .toolcall, .demo-form, .result-block { max-width: 100%; }
+    .turn--eyebrow .bubble { font-size: 1.2rem; }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    * { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
+    .toolcall__code .caret { display: none; }
+  }
+</style>
+</head>
+<body>
+<main class="thread">
+  <div class="masthead">vos<strong>.</strong>link — <strong>agente MCP</strong> en vivo, sin red real</div>
+
+  <section class="turn turn--agent turn--eyebrow">
+    <span class="who">el agente</span>
+    <p class="bubble">Hola. Vivo adentro de tu editor y corto links sin que abras una pestaña nueva.</p>
+  </section>
+
+  <section class="turn turn--agent">
+    <span class="who">el agente</span>
+    <p class="bubble">¿Tenés una URL larga dando vueltas? Pasámela.</p>
+  </section>
+
+  <section class="turn turn--human">
+    <span class="who">vos</span>
+    <p class="bubble">sí, esta: https://docs.mi-equipo.dev/como-desplegar-a-produccion-paso-a-paso</p>
+  </section>
+
+  <section class="turn turn--agent" data-tool>
+    <span class="who">el agente</span>
+    <div class="toolcall">
+      <p class="toolcall__head">▸ create_short_link</p>
+      <pre class="toolcall__code" data-full="{ url: &quot;https://docs.mi-equipo.dev/como-desplegar-a-produccion-paso-a-paso&quot; }"></pre>
+      <p class="toolcall__result">← { code: "x7f3kq9", url: "vos.link/r/x7f3kq9" }</p>
+    </div>
+    <p class="agent-followup">Listo. Ahí tenés el link.</p>
+  </section>
+
+  <section class="turn turn--human">
+    <span class="who">vos</span>
+    <p class="bubble">¿y si quiero saber cuánta gente lo usó?</p>
+  </section>
+
+  <section class="turn turn--agent" data-tool>
+    <span class="who">el agente</span>
+    <div class="toolcall">
+      <p class="toolcall__head">▸ get_short_link</p>
+      <pre class="toolcall__code" data-full="{ code: &quot;x7f3kq9&quot; }"></pre>
+      <p class="toolcall__result">← { clicks: 12, last_clicked_at: "hoy 14:32" }</p>
+      <p class="toolcall__note">(ejemplo, no es tu dato real)</p>
+    </div>
+    <p class="agent-followup">Doce clicks, el último hace un rato. Nada de estimaciones: cada redirect en /r/ los cuenta de verdad.</p>
+  </section>
+
+  <section class="turn turn--human">
+    <span class="who">vos</span>
+    <p class="bubble">tengo varios, ¿los puedo ver todos juntos?</p>
+  </section>
+
+  <section class="turn turn--agent" data-tool>
+    <span class="who">el agente</span>
+    <div class="toolcall">
+      <p class="toolcall__head">▸ list_short_links</p>
+      <pre class="toolcall__code" data-full="{ limit: 10 }"></pre>
+      <p class="toolcall__result">← [ x7f3kq9, b8k2n45, qp3rt29 ]</p>
+      <p class="toolcall__note">(ejemplo)</p>
+    </div>
+    <p class="agent-followup">Tres activos, el más nuevo primero. No hace falta que abras ningún panel.</p>
+  </section>
+
+  <section class="turn turn--human">
+    <span class="who">vos</span>
+    <p class="bubble">cambiale el alias al primero, quiero uno que se entienda</p>
+  </section>
+
+  <section class="turn turn--agent" data-tool>
+    <span class="who">el agente</span>
+    <div class="toolcall">
+      <p class="toolcall__head">▸ update_short_link</p>
+      <pre class="toolcall__code" data-full="{ code: &quot;x7f3kq9&quot;, alias: &quot;guia-deploy&quot; }"></pre>
+      <p class="toolcall__result">← { code: "guia-deploy", updated: true }</p>
+    </div>
+    <p class="agent-followup">Hecho: vos.link/r/guia-deploy</p>
+  </section>
+
+  <section class="turn turn--human">
+    <span class="who">vos</span>
+    <p class="bubble">ese otro ya no lo uso, borralo</p>
+  </section>
+
+  <section class="turn turn--agent" data-tool>
+    <span class="who">el agente</span>
+    <div class="toolcall">
+      <p class="toolcall__head">▸ delete_short_link</p>
+      <pre class="toolcall__code" data-full="{ code: &quot;qp3rt29&quot; }"></pre>
+      <p class="toolcall__result">← { deleted: true }</p>
+    </div>
+    <p class="agent-followup">Baja. Queda desactivado, no se pierde el historial.</p>
+  </section>
+
+  <section class="turn turn--agent">
+    <span class="who">el agente</span>
+    <p class="bubble">Probalo posta, sin editor ni API key. Pegá algo acá abajo:</p>
+  </section>
+
+  <section class="turn turn--human">
+    <span class="who">vos</span>
+    <form class="demo-form" id="demo-form" novalidate>
+      <label>
+        tu URL
+        <input type="text" id="demo-url" name="url" placeholder="https://loquesea.com/una-pagina-larga" required>
+      </label>
+      <label>
+        alias opcional
+        <input type="text" id="demo-alias" name="alias" placeholder="mi-alias" autocomplete="off">
+      </label>
+      <p class="demo-error" id="demo-error" role="alert" aria-live="assertive"></p>
+      <button type="submit">cortalo</button>
+    </form>
+  </section>
+
+  <section class="turn turn--agent demo-result-slot" id="demo-result" aria-live="polite"></section>
+
+  <footer class="footer-turn">
+    <div class="turn turn--agent">
+      <span class="who">el agente</span>
+      <p class="bubble">Cinco herramientas. Un solo lugar: donde ya estás escribiendo.</p>
+    </div>
+    <p class="footer-note">Esto de acá arriba es una demo local: no manda nada a ningún lado. La versión real pide una API key y corre en vos.link.</p>
+  </footer>
+</main>
+
+<script>
+(function () {
+  'use strict';
+
+  var ALPHABET = 'abcdefghijkmnpqrstuvwxyz23456789';
+  var HOST = 'vos.link';
+  var reduceMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  function generateCode(length) {
+    length = length || 7;
+    var code = '';
+    for (var i = 0; i < length; i++) {
+      code += ALPHABET[Math.floor(Math.random() * ALPHABET.length)];
+    }
+    return code;
+  }
+
+  function isValidAlias(alias) {
+    return /^[a-z0-9-]{3,32}$/.test(alias);
+  }
+
+  // ---- typewriter reveal for tool-call blocks on scroll ----
+  var codeBlocks = document.querySelectorAll('.toolcall__code[data-full]');
+
+  function typeOut(el) {
+    if (el.dataset.typed === '1') return;
+    el.dataset.typed = '1';
+    var full = el.getAttribute('data-full');
+
+    if (reduceMotion) {
+      el.textContent = full;
+      return;
+    }
+
+    var i = 0;
+    el.textContent = '';
+    var caret = document.createElement('span');
+    caret.className = 'caret';
+    el.appendChild(caret);
+
+    var timer = setInterval(function () {
+      i++;
+      el.textContent = full.slice(0, i);
+      el.appendChild(caret);
+      if (i >= full.length) {
+        clearInterval(timer);
+        caret.remove();
+      }
+    }, 16);
+  }
+
+  if ('IntersectionObserver' in window) {
+    var observer = new IntersectionObserver(function (entries) {
+      entries.forEach(function (entry) {
+        if (entry.isIntersecting) {
+          typeOut(entry.target);
+        }
+      });
+    }, { threshold: 0.4 });
+
+    codeBlocks.forEach(function (el) { observer.observe(el); });
+  } else {
+    codeBlocks.forEach(function (el) { typeOut(el); });
+  }
+
+  // ---- live "shorten" demo (fully client-side, no network) ----
+  var form = document.getElementById('demo-form');
+  var urlInput = document.getElementById('demo-url');
+  var aliasInput = document.getElementById('demo-alias');
+  var errorEl = document.getElementById('demo-error');
+  var resultSlot = document.getElementById('demo-result');
+
+  function copyToClipboard(text, feedbackEl) {
+    function ok() { feedbackEl.textContent = 'Copiado.'; }
+    function fail() { feedbackEl.textContent = 'No se pudo copiar. Copialo a mano.'; }
+
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).then(ok, function () {
+        fallbackCopy(text, ok, fail);
+      });
+    } else {
+      fallbackCopy(text, ok, fail);
+    }
+  }
+
+  function fallbackCopy(text, ok, fail) {
+    try {
+      var ta = document.createElement('textarea');
+      ta.value = text;
+      ta.setAttribute('readonly', '');
+      ta.style.position = 'fixed';
+      ta.style.left = '-9999px';
+      document.body.appendChild(ta);
+      ta.select();
+      var success = document.execCommand('copy');
+      document.body.removeChild(ta);
+      success ? ok() : fail();
+    } catch (e) {
+      fail();
+    }
+  }
+
+  form.addEventListener('submit', function (event) {
+    event.preventDefault();
+    errorEl.textContent = '';
+
+    var url = urlInput.value.trim();
+    var alias = aliasInput.value.trim();
+
+    if (!url) {
+      errorEl.textContent = 'Pegá una URL primero, no puedo cortar el vacío.';
+      return;
+    }
+
+    if (alias && !isValidAlias(alias)) {
+      errorEl.textContent = 'Ese alias no sirve. Usá entre 3 y 32 caracteres, solo minúsculas, números y guiones.';
+      return;
+    }
+
+    resultSlot.innerHTML =
+      '<span class="who">el agente</span>' +
+      '<div class="toolcall"><p class="toolcall__head">▸ create_short_link</p>' +
+      '<pre class="toolcall__code">generando…</pre></div>';
+
+    var delay = reduceMotion ? Math.random() * 80 : 400 + Math.random() * 500;
+
+    window.setTimeout(function () {
+      var code = generateCode(7);
+      var shortUrl = HOST + '/r/' + code;
+
+      resultSlot.innerHTML =
+        '<span class="who">el agente</span>' +
+        '<div class="toolcall result-block">' +
+        '<p class="toolcall__head">▸ create_short_link</p>' +
+        '<pre class="toolcall__code">{ url: "' + escapeHtml(url) + (alias ? '", alias: "' + escapeHtml(alias) : '') + '" }</pre>' +
+        '<p class="toolcall__result">← { code: "' + code + '" }</p>' +
+        '<div class="result-code"><span>' + shortUrl + '</span>' +
+        '<button type="button" class="copy-btn" id="copy-btn">copiar</button></div>' +
+        '<p class="copy-feedback" id="copy-feedback" aria-live="polite"></p>' +
+        '</div>';
+
+      var copyBtn = document.getElementById('copy-btn');
+      var feedback = document.getElementById('copy-feedback');
+      copyBtn.addEventListener('click', function () {
+        copyToClipboard(shortUrl, feedback);
+      });
+    }, delay);
+  });
+
+  function escapeHtml(str) {
+    var div = document.createElement('div');
+    div.textContent = str;
+    return div.innerHTML;
+  }
+})();
+</script>
+</body>
+</html>
